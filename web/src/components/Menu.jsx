@@ -1,0 +1,48 @@
+import { NavLink, useLocation, useNavigate } from "react-router";
+
+function Menu() {
+  const navigate = useNavigate();
+
+  // useLocation fa ridisegnare il menu a ogni cambio di pagina:
+  // così, dopo il login o dopo "Esci", rilegge subito token e ruolo.
+  useLocation();
+
+  const token = localStorage.getItem("token");
+  const ruolo = localStorage.getItem("ruolo");
+
+  // Senza login (pagine di accesso e registrazione) il menu non si vede.
+  if (!token) {
+    return null;
+  }
+
+  // Parte quando l'utente preme "Esci": butta via token e ruolo.
+  function esci() {
+    localStorage.removeItem("token");
+    localStorage.removeItem("ruolo");
+    navigate("/login");
+  }
+
+  // NavLink è come Link, ma aggiunge da solo la classe "active"
+  // al link della pagina in cui ci si trova (per evidenziarlo nel CSS).
+  return (
+    <nav>
+      <NavLink to="/" end>
+        Home
+      </NavLink>
+
+      {ruolo === "Dipendente" && <NavLink to="/richieste">Le mie richieste</NavLink>}
+
+      {ruolo === "Responsabile" && (
+        <NavLink to="/da-approvare">Da approvare</NavLink>
+      )}
+      {ruolo === "Responsabile" && <NavLink to="/calendario">Calendario</NavLink>}
+      {ruolo === "Responsabile" && <NavLink to="/statistiche">Statistiche</NavLink>}
+
+      <button type="button" onClick={esci}>
+        Esci
+      </button>
+    </nav>
+  );
+}
+
+export default Menu;
