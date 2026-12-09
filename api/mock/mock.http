@@ -1,0 +1,282 @@
+# Prove dell'API con l'estensione REST Client di VS Code ("Send Request" sopra ogni prova).
+# Prima: database avviato (docker compose up -d) e API avviata (in api/: npm run dev).
+# Lanciare prima i due login: le altre prove riusano i loro token.
+# Tra parentesi c'è il risultato atteso con i dati di db/seed.sql.
+#
+# Alcune prove cambiano i dati. Per rimetterli come prima, dal Query Tool di pgAdmin:
+#   DELETE FROM utenti WHERE email = 'prova.test@azienda.example';
+#   UPDATE assegnazioni_corsi SET stato = 'In corso', data_completamento = NULL WHERE assegnazione_id = 5;
+#   DELETE FROM assegnazioni_corsi WHERE dipendente_id = 8;
+# Oppure si riparte da zero: docker compose down -v, poi docker compose up -d.
+
+@baseUrl = http://localhost:3000/api
+
+### ---------- Passo 1: registrazione e login ----------
+
+### Registrazione di un nuovo dipendente (201; la seconda volta 409, email già registrata)
+POST {{baseUrl}}/utenti/register
+Content-Type: application/json
+
+{
+  "nome": "Prova",
+  "cognome": "Test",
+  "email": "prova.test@azienda.example",
+  "password": "Password123!",
+  "ruolo": "Dipendente"
+}
+
+### Registrazione con ruolo non valido (400)
+POST {{baseUrl}}/utenti/register
+Content-Type: application/json
+
+{
+  "nome": "Prova",
+  "cognome": "Test",
+  "email": "altro@azienda.example",
+  "password": "Password123!",
+  "ruolo": "Admin"
+}
+
+### Login referente
+# @name loginReferente
+POST {{baseUrl}}/utenti/login
+Content-Type: application/json
+
+{
+  "email": "laura.bianchi@azienda.example",
+  "password": "Password123!"
+}
+
+### Login dipendente
+# @name loginDipendente
+POST {{baseUrl}}/utenti/login
+Content-Type: application/json
+
+{
+  "email": "mario.rossi@azienda.example",
+  "password": "Password123!"
+}
+
+### Profilo con il token del referente (200)
+GET {{baseUrl}}/utenti/me
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Profilo senza token (401)
+GET {{baseUrl}}/utenti/me
+
+### ---------- Passo 2: assegnazioni del dipendente ----------
+
+### Categorie (200)
+GET {{baseUrl}}/categorie
+Authorization: Bearer {{loginDipendente.response.body.token}}
+
+### Le mie assegnazioni: mario vede solo le sue (200, 6 righe)
+GET {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{loginDipendente.response.body.token}}
+
+### Filtro per stato (200, solo le scadute)
+GET {{baseUrl}}/assegnazioni-corsi?stato=Scaduto
+Authorization: Bearer {{loginDipendente.response.body.token}}
+
+### Stato non previsto (400)
+GET {{baseUrl}}/assegnazioni-corsi?stato=Pippo
+Authorization: Bearer {{loginDipendente.response.body.token}}
+
+### Dettaglio di una sua assegnazione (200)
+GET {{baseUrl}}/assegnazioni-corsi/5
+Authorization: Bearer {{loginDipendente.response.body.token}}
+
+### Dettaglio dell'assegnazione di un altro dipendente (404)
+GET {{baseUrl}}/assegnazioni-corsi/2
+Authorization: Bearer {{loginDipendente.response.body.token}}
+
+### Completa una sua assegnazione In corso (200, la prima volta)
+PUT {{baseUrl}}/assegnazioni-corsi/5/completa
+Authorization: Bearer {{loginDipendente.response.body.token}}
+
+### Completa un'assegnazione Annullata (409)
+PUT {{baseUrl}}/assegnazioni-corsi/22/completa
+Authorization: Bearer {{loginDipendente.response.body.token}}
+
+### Il referente non può completare (403)
+PUT {{baseUrl}}/assegnazioni-corsi/5/completa
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### ---------- Passo 3: catalogo corsi (referente) ----------
+
+### Elenco dei corsi (200, 12 corsi)
+GET {{baseUrl}}/corsi
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Filtri: Soft skills (categoria 4) attivi (200, 2 corsi)
+GET {{baseUrl}}/corsi?categoriaId=4&attivo=true
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Filtro attivo non valido (400)
+GET {{baseUrl}}/corsi?attivo=forse
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Il dipendente non vede il catalogo (403)
+GET {{baseUrl}}/corsi
+Authorization: Bearer {{loginDipendente.response.body.token}}
+
+### Dettaglio di un corso (200)
+GET {{baseUrl}}/corsi/10
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Crea un corso (201)
+# @name nuovoCorso
+POST {{baseUrl}}/corsi
+Authorization: Bearer {{loginReferente.response.body.token}}
+Content-Type: application/json
+
+{
+  "titolo": "Corso di prova",
+  "descrizione": "Creato da mock.http",
+  "categoriaId": 3,
+  "durataOre": 2,
+  "obbligatorio": false
+}
+
+### Crea con durata 0 (400)
+POST {{baseUrl}}/corsi
+Authorization: Bearer {{loginReferente.response.body.token}}
+Content-Type: application/json
+
+{ "titolo": "Corso sbagliato", "categoriaId": 3, "durataOre": 0 }
+
+### Crea senza titolo (400)
+POST {{baseUrl}}/corsi
+Authorization: Bearer {{loginReferente.response.body.token}}
+Content-Type: application/json
+
+{ "titolo": "  ", "categoriaId": 3, "durataOre": 2 }
+
+### Crea con una categoria che non esiste (400)
+POST {{baseUrl}}/corsi
+Authorization: Bearer {{loginReferente.response.body.token}}
+Content-Type: application/json
+
+{ "titolo": "Corso sbagliato", "categoriaId": 999, "durataOre": 2 }
+
+### Modifica il corso di prova (200)
+PUT {{baseUrl}}/corsi/{{nuovoCorso.response.body.corso_id}}
+Authorization: Bearer {{loginReferente.response.body.token}}
+Content-Type: application/json
+
+{
+  "titolo": "Corso di prova (modificato)",
+  "descrizione": "Modificato da mock.http",
+  "categoriaId": 3,
+  "durataOre": 4,
+  "obbligatorio": true,
+  "attivo": true
+}
+
+### Disattiva il corso di prova (200, attivo: false)
+PUT {{baseUrl}}/corsi/{{nuovoCorso.response.body.corso_id}}/disattiva
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Elimina un corso con assegnazioni (409)
+DELETE {{baseUrl}}/corsi/10
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Elimina il corso di prova (204)
+DELETE {{baseUrl}}/corsi/{{nuovoCorso.response.body.corso_id}}
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Elimina di nuovo lo stesso corso (404)
+DELETE {{baseUrl}}/corsi/{{nuovoCorso.response.body.corso_id}}
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### ---------- Passo 4: assegnazioni del referente ----------
+# Utenti: 1 = laura (Referente), 3 = mario, 8 = elena (nessuna assegnazione).
+# Corsi: 9 = Public speaking (attivo), 10 = Gestione del tempo (non attivo).
+# Alla fine pulire dal Query Tool: DELETE FROM assegnazioni_corsi WHERE dipendente_id = 8;
+
+### Elenco dei dipendenti (200, 6 dipendenti)
+GET {{baseUrl}}/utenti/dipendenti
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Il dipendente non vede l'elenco dei dipendenti (403)
+GET {{baseUrl}}/utenti/dipendenti
+Authorization: Bearer {{loginDipendente.response.body.token}}
+
+### Tutte le assegnazioni con filtri: le scadute (200, 4 righe)
+GET {{baseUrl}}/assegnazioni-corsi?stato=Scaduto
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Filtro per dipendente: mario (200, 6 righe)
+GET {{baseUrl}}/assegnazioni-corsi?dipendenteId=3
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Assegna Public speaking a elena (201, stato In corso)
+# @name nuovaAssegnazione
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{loginReferente.response.body.token}}
+Content-Type: application/json
+
+{
+  "corsoId": 9,
+  "dipendenteId": 8,
+  "dataAssegnazione": "2026-12-09",
+  "dataScadenza": "2027-01-31"
+}
+
+### Assegna un corso non attivo (409)
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{loginReferente.response.body.token}}
+Content-Type: application/json
+
+{ "corsoId": 10, "dipendenteId": 8, "dataAssegnazione": "2026-12-09", "dataScadenza": "2027-01-31" }
+
+### Assegna a un referente (400)
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{loginReferente.response.body.token}}
+Content-Type: application/json
+
+{ "corsoId": 9, "dipendenteId": 1, "dataAssegnazione": "2026-12-09", "dataScadenza": "2027-01-31" }
+
+### Scadenza prima dell'assegnazione (400)
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{loginReferente.response.body.token}}
+Content-Type: application/json
+
+{ "corsoId": 9, "dipendenteId": 8, "dataAssegnazione": "2026-12-09", "dataScadenza": "2026-12-01" }
+
+### Il dipendente non può assegnare (403)
+POST {{baseUrl}}/assegnazioni-corsi
+Authorization: Bearer {{loginDipendente.response.body.token}}
+Content-Type: application/json
+
+{ "corsoId": 9, "dipendenteId": 8, "dataAssegnazione": "2026-12-09", "dataScadenza": "2027-01-31" }
+
+### Annulla la nuova assegnazione (200, stato Annullato)
+PUT {{baseUrl}}/assegnazioni-corsi/{{nuovaAssegnazione.response.body.assegnazione_id}}/annulla
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Annulla di nuovo la stessa (409)
+PUT {{baseUrl}}/assegnazioni-corsi/{{nuovaAssegnazione.response.body.assegnazione_id}}/annulla
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### ---------- Passo 5: statistiche (solo referente) ----------
+
+### Tutte le statistiche, per mese e categoria (200)
+GET {{baseUrl}}/statistiche/academy
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Settembre 2026, categoria Sicurezza (200: 4 assegnazioni, 3 completate, 75%)
+GET {{baseUrl}}/statistiche/academy?mese=2026-09&categoriaId=1
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Solo il dipendente mario (200)
+GET {{baseUrl}}/statistiche/academy?dipendenteId=3
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Mese nel formato sbagliato (400)
+GET {{baseUrl}}/statistiche/academy?mese=ottobre
+Authorization: Bearer {{loginReferente.response.body.token}}
+
+### Il dipendente non vede le statistiche (403)
+GET {{baseUrl}}/statistiche/academy
+Authorization: Bearer {{loginDipendente.response.body.token}}

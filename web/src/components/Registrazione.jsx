@@ -7,6 +7,7 @@ function Registrazione() {
   const [cognome, setCognome] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [ruolo, setRuolo] = useState("Dipendente");
   const [errore, setErrore] = useState("");
 
   const navigate = useNavigate();
@@ -21,6 +22,7 @@ function Registrazione() {
         cognome: cognome,
         email: email,
         password: password,
+        ruolo: ruolo,
       });
 
       // Registrazione riuscita: avvisa l'utente e va al login.
@@ -79,6 +81,18 @@ function Registrazione() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+        </div>
+
+        <div>
+          <label htmlFor="ruolo">Ruolo</label>
+          <select
+            id="ruolo"
+            value={ruolo}
+            onChange={(e) => setRuolo(e.target.value)}
+          >
+            <option value="Dipendente">Dipendente</option>
+            <option value="Referente">Referente</option>
+          </select>
         </div>
 
         <button type="submit">Registrati</button>

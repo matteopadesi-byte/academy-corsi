@@ -1,37 +1,39 @@
-import { verificaToken } from '../utils/token.js';
+import { verificaToken } from "../utils/token.js";
 
+// Controlla il token: senza un token valido si ferma con 401.
 export function autentica(req, res, next) {
-  const intestazione = req.get('Authorization') ?? '';
-  const [schema, token] = intestazione.split(' ');
+  // L'intestazione è "Authorization: Bearer <token>": la divido in due pezzi.
+  const intestazione = req.get("Authorization") ?? "";
+  const [schema, token] = intestazione.split(" ");
 
-  if (schema !== 'Bearer' || !token) {
-    res.set('WWW-Authenticate', 'Bearer');
-    return res.status(401).json({ errore: 'Token mancante' });
+  if (schema !== "Bearer" || !token) {
+    return res.status(401).json({ errore: "Token mancante" });
   }
 
   try {
+    // Se la firma è sbagliata o il token è scaduto, verificaToken lancia un errore.
     const payload = verificaToken(token);
+    // Da qui in poi tutte le rotte sanno chi è l'utente e che ruolo ha.
     req.utente = { id: Number(payload.sub), ruolo: payload.ruolo };
     next();
-  } catch (err) {
-    res.set('WWW-Authenticate', 'Bearer error="invalid_token"');
-    const errore = err.name === 'TokenExpiredError' ? 'Token scaduto' : 'Token non valido';
-    return res.status(401).json({ errore });
+  } catch {
+    return res.status(401).json({ errore: "Token non valido o scaduto" });
   }
 }
 
-export function richiediRuolo(...ruoliAmmessi) {
+// Crea un middleware che lascia passare solo il ruolo indicato (altrimenti 403).
+// Va usato dopo autentica, che ha già riempito req.utente.
+export function richiediRuolo(ruolo) {
   return (req, res, next) => {
-    if (!req.utente) {
-      res.set('WWW-Authenticate', 'Bearer');
-      return res.status(401).json({ errore: 'Token mancante' });
-    }
-    if (!ruoliAmmessi.includes(req.utente.ruolo)) {
-      return res.status(403).json({ errore: 'Operazione non consentita per il tuo ruolo' });
+    if (req.utente.ruolo !== ruolo) {
+      return res
+        .status(403)
+        .json({ errore: "Operazione non consentita per il tuo ruolo" });
     }
     next();
   };
 }
 
-export const soloResponsabili = richiediRuolo('Responsabile');
-export const soloDipendenti = richiediRuolo('Dipendente');
+// I due middleware pronti da mettere nelle rotte.
+export const soloReferenti = richiediRuolo("Referente");
+export const soloDipendenti = richiediRuolo("Dipendente");

@@ -1,3 +1,5 @@
+/* ===== Base ===== */
+
 /* Sfondo e carattere di tutta l'app */
 body {
   margin: 0;
@@ -7,13 +9,35 @@ body {
   background-color: #f3f4f6;
 }
 
-/* Il menu in alto, visibile dopo il login */
+h1 {
+  margin-top: 0;
+  font-size: 24px;
+}
+
+/* Le email lunghe vanno a capo invece di uscire dal riquadro */
+p {
+  overflow-wrap: anywhere;
+}
+
+/* I link: senza sottolineatura, compare passandoci sopra */
+a {
+  color: #1d4ed8;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* ===== Menu in alto (visibile dopo il login) ===== */
+
 nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  max-width: 800px;
+  max-width: 960px;
   margin: 0 auto;
   padding: 8px;
   box-sizing: border-box;
@@ -45,12 +69,8 @@ nav button {
   padding: 8px 12px;
 }
 
-/* Sotto il menu le pagine partono più in alto */
-nav + main {
-  margin-top: 16px;
-}
+/* ===== Riquadro bianco delle pagine ===== */
 
-/* Il riquadro bianco al centro */
 main {
   max-width: 400px;
   margin: 40px auto;
@@ -61,28 +81,20 @@ main {
   border-radius: 8px;
 }
 
-h1 {
-  margin-top: 0;
-  font-size: 24px;
+/* Sotto il menu le pagine partono più in alto */
+nav + main {
+  margin-top: 16px;
 }
 
-/* Le email lunghe vanno a capo invece di uscire dal riquadro */
-p {
-  overflow-wrap: anywhere;
+/* Le pagine con le tabelle hanno un riquadro più largo.
+   overflow-x: se la tabella non ci sta (es. telefono) si scorre di lato. */
+main.largo {
+  max-width: 960px;
+  overflow-x: auto;
 }
 
-/* I link dentro al testo: senza sottolineatura, compare passandoci sopra */
-a {
-  color: #1d4ed8;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-a:hover {
-  text-decoration: underline;
-}
-
-/* I link da soli nella pagina (es. "Nuova richiesta"): sembrano pulsanti chiari */
+/* I link da soli nella pagina (es. "Nuovo corso", "Torna al catalogo"):
+   sembrano pulsanti chiari */
 main > a {
   display: inline-block;
   margin: 0 8px 16px 0;
@@ -97,103 +109,38 @@ main > a:hover {
   background-color: #dbeafe;
 }
 
-/* I campi dei form */
+/* Le sezioni della Home (dashboard): un riquadro cliccabile per ognuna */
+.sezioni a {
+  display: block;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+}
+
+.sezioni a:hover {
+  text-decoration: none;
+  background-color: #dbeafe;
+}
+
+/* La descrizione sotto il titolo della sezione, più piccola e grigia */
+.sezioni span {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: normal;
+  color: #4b5563;
+}
+
+/* ===== Form ===== */
+
 label {
   display: block;
   margin-bottom: 4px;
 }
 
-input {
-  width: 100%;
-  margin-bottom: 16px;
-  padding: 10px;
-  box-sizing: border-box;
-  font-size: 16px;
-  border: 1px solid #6b7280;
-  border-radius: 4px;
-}
-
-/* I pulsanti */
-button {
-  width: 100%;
-  padding: 10px;
-  font-size: 16px;
-  color: white;
-  background-color: #1d4ed8;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-button:hover {
-  background-color: #1e40af;
-}
-
-/* I messaggi di errore */
-[role="alert"] {
-  padding: 10px;
-  color: #991b1b;
-  background-color: #fee2e2;
-  border-radius: 4px;
-}
-
-/* L'elenco delle richieste: un riquadro per ogni richiesta */
-ul {
-  padding: 0;
-  list-style: none;
-}
-
-li {
-  margin-top: 12px;
-  padding: 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 4px;
-}
-
-li p {
-  margin: 4px 0;
-}
-
-/* "Modifica" e "Annulla" dentro una richiesta: piccoli e uno accanto all'altro */
-li a,
-li button {
-  display: inline-block;
-  width: auto;
-  margin: 8px 8px 0 0;
-  padding: 6px 12px;
-  font-size: 14px;
-  border-radius: 4px;
-}
-
-li a {
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
-}
-
-li a:hover {
-  text-decoration: none;
-  background-color: #dbeafe;
-}
-
-/* Rosso: annullare una richiesta non si può disfare */
-li button {
-  background-color: #b91c1c;
-}
-
-li button:hover {
-  background-color: #991b1b;
-}
-
-/* Verde: il pulsante "Approva" del responsabile */
-li button.approva {
-  background-color: #15803d;
-}
-
-li button.approva:hover {
-  background-color: #166534;
-}
-
-/* Il menu a tendina e il campo di testo lungo, come gli altri campi */
+input,
 select,
 textarea {
   width: 100%;
@@ -210,12 +157,77 @@ textarea {
   height: 100px;
 }
 
-/* Le pagine con tabelle e calendario hanno un riquadro più largo */
-main.largo {
-  max-width: 800px;
+/* Il campo in cui si sta scrivendo è evidenziato in blu */
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #1d4ed8;
+  outline: 2px solid #bfdbfe;
 }
 
-/* La tabella delle statistiche */
+/* Le caselle di spunta: piccole e accanto al testo */
+input[type="checkbox"] {
+  width: auto;
+  margin: 0 8px 16px 0;
+}
+
+/* I filtri sopra le tabelle: uno accanto all'altro.
+   Le etichette vanno nella prima riga, i campi nella seconda,
+   e ogni filtro occupa una colonna. */
+.filtri {
+  display: grid;
+  grid-template-rows: auto auto;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  column-gap: 12px;
+}
+
+/* ===== Pulsanti ===== */
+
+button {
+  width: 100%;
+  padding: 10px;
+  font-size: 16px;
+  color: white;
+  background-color: #1d4ed8;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+button:hover {
+  background-color: #1e40af;
+}
+
+/* Rosso: azioni che non si possono disfare (elimina, annulla) */
+button.elimina {
+  background-color: #b91c1c;
+}
+
+button.elimina:hover {
+  background-color: #991b1b;
+}
+
+/* ===== Messaggi ===== */
+
+/* Errori */
+[role="alert"] {
+  padding: 10px;
+  color: #991b1b;
+  background-color: #fee2e2;
+  border-radius: 4px;
+}
+
+/* Conferme */
+.conferma {
+  padding: 10px;
+  color: #166534;
+  background-color: #dcfce7;
+  border-radius: 4px;
+}
+
+/* ===== Tabelle ===== */
+
 table {
   width: 100%;
   margin-top: 8px;
@@ -230,7 +242,7 @@ th,
 td {
   padding: 10px 8px;
   text-align: left;
-  overflow-wrap: anywhere;
+  vertical-align: top;
 }
 
 th {
@@ -243,107 +255,80 @@ tbody tr:nth-child(even) {
   background-color: #f3f4f6;
 }
 
-/* Le colonne dei numeri (dalla terza in poi) sono centrate */
+/* Le colonne dalla terza in poi (numeri, date, stati) sono centrate */
 th:nth-child(n + 3),
 td:nth-child(n + 3) {
   text-align: center;
 }
 
-/* Il calendario delle assenze: 7 colonne, da lunedì a domenica */
-.navigazione-mese {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.navigazione-mese button {
+/* Pulsanti dentro le tabelle: piccoli e uno accanto all'altro */
+td button {
   width: auto;
+  margin: 2px;
+  padding: 6px 10px;
+  font-size: 14px;
 }
 
-.navigazione-mese h2 {
-  font-size: 20px;
-  text-align: center;
-}
-
-.calendario {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.intestazione {
-  font-weight: bold;
-  text-align: center;
-}
-
-.giorno {
-  min-height: 80px;
-  padding: 4px;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-  border: 1px solid #d1d5db;
+/* Il link "Modifica" nell'ultima colonna sembra un pulsante chiaro */
+td:last-child a {
+  display: inline-block;
+  margin: 2px;
+  padding: 6px 10px;
+  font-size: 14px;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
   border-radius: 4px;
 }
 
-.giorno span {
-  display: block;
-  margin-top: 2px;
-  padding: 1px 4px;
-  border-radius: 4px;
+td:last-child a:hover {
+  text-decoration: none;
+  background-color: #dbeafe;
 }
 
-.giorno.vuoto {
-  border: none;
+/* ===== Stati colorati =====
+   Nelle pagine lo stato ha l'attributo data-stato, es. <td data-stato="Scaduto">:
+   il CSS sceglie il colore in base al valore. */
+[data-stato] {
+  font-weight: 600;
 }
 
-.giorno.weekend {
-  background-color: #f3f4f6;
+[data-stato="In corso"] {
+  color: #1d4ed8;
 }
 
-/* Giorno con 2 o più persone assenti */
-.giorno.affollato {
-  background-color: #fef2f2;
-  border: 2px solid #dc2626;
-}
-
-.approvato {
+[data-stato="Completato"],
+[data-stato="Attivo"] {
   color: #166534;
-  background-color: #dcfce7;
 }
 
-.in-attesa {
-  color: #92400e;
-  background-color: #fef3c7;
+[data-stato="Scaduto"] {
+  color: #b91c1c;
 }
 
-/* Sui telefoni il riquadro bianco ha meno spazio interno e il calendario è più fitto */
-@media (max-width: 400px) {
+[data-stato="Annullato"],
+[data-stato="Non attivo"] {
+  color: #6b7280;
+}
+
+/* ===== Schermi piccoli (telefono) ===== */
+
+@media (max-width: 600px) {
+  body {
+    padding: 8px;
+  }
+
   main {
     padding: 16px;
+  }
+
+  /* I filtri tornano uno sotto l'altro */
+  .filtri {
+    display: block;
   }
 
   th,
   td {
     padding: 6px 4px;
     font-size: 14px;
-  }
-
-  .giorno {
-    min-height: 60px;
-    padding: 2px;
-    font-size: 10px;
-  }
-
-  /* I cognomi lunghi vengono tagliati con "…" invece di spezzarsi a metà */
-  .giorno span {
-    padding: 1px 2px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .navigazione-mese h2 {
-    font-size: 16px;
   }
 }

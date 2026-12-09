@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link } from "react-router";
 
 function NonTrovata() {
   return (
@@ -8,7 +8,7 @@ function NonTrovata() {
         <Link to="/">Torna alla home</Link>
       </p>
     </main>
-  )
+  );
 }
 
-export default NonTrovata
+export default NonTrovata;

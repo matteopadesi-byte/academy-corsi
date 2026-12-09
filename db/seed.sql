@@ -18,7 +18,7 @@
 --   - "Public speaking": attivo e senza assegnazioni (eliminabile)
 --
 -- Assegnazioni (settembre-dicembre 2026, oggi = 8/12/2026):
---   - tutti gli stati; "Scaduto" = 'Assegnato' con scadenza passata
+--   - tutti gli stati; "Scaduto" = 'In corso' con scadenza passata
 --   - mario.rossi ha un'assegnazione per ogni stato
 --   - un completamento dopo la scadenza (sara.colombo, Sicurezza generale)
 --   - più mesi, categorie e dipendenti per provare filtri e statistiche
@@ -91,7 +91,7 @@ FROM (VALUES
   -- Settembre 2026
   ('mario.rossi@azienda.example',   'Sicurezza sul lavoro - formazione generale', '2026-09-01', '2026-09-30', 'Completato', '2026-09-18'),
   ('giulia.verdi@azienda.example',  'Sicurezza sul lavoro - formazione generale', '2026-09-01', '2026-09-30', 'Completato', '2026-09-25'),
-  ('luca.esposito@azienda.example', 'Sicurezza sul lavoro - formazione generale', '2026-09-01', '2026-09-30', 'Assegnato',  NULL),
+  ('luca.esposito@azienda.example', 'Sicurezza sul lavoro - formazione generale', '2026-09-01', '2026-09-30', 'In corso',  NULL),
   ('sara.colombo@azienda.example',  'Sicurezza sul lavoro - formazione generale', '2026-09-01', '2026-09-30', 'Completato', '2026-10-02'),
   ('paolo.ricci@azienda.example',   'GDPR e protezione dei dati personali',       '2026-09-07', '2026-10-31', 'Completato', '2026-10-10'),
   ('mario.rossi@azienda.example',   'Gestione del tempo',                         '2026-09-10', '2026-11-30', 'Annullato',  NULL),
@@ -99,26 +99,26 @@ FROM (VALUES
 
   -- Ottobre 2026
   ('mario.rossi@azienda.example',   'GDPR e protezione dei dati personali',       '2026-10-01', '2026-11-30', 'Completato', '2026-11-12'),
-  ('giulia.verdi@azienda.example',  'GDPR e protezione dei dati personali',       '2026-10-01', '2026-11-30', 'Assegnato',  NULL),
-  ('mario.rossi@azienda.example',   'Sicurezza informatica e phishing',           '2026-10-05', '2026-10-31', 'Assegnato',  NULL),
+  ('giulia.verdi@azienda.example',  'GDPR e protezione dei dati personali',       '2026-10-01', '2026-11-30', 'In corso',  NULL),
+  ('mario.rossi@azienda.example',   'Sicurezza informatica e phishing',           '2026-10-05', '2026-10-31', 'In corso',  NULL),
   ('luca.esposito@azienda.example', 'Sicurezza informatica e phishing',           '2026-10-05', '2026-10-31', 'Completato', '2026-10-15'),
   ('sara.colombo@azienda.example',  'Sicurezza informatica e phishing',           '2026-10-05', '2026-10-31', 'Completato', '2026-10-28'),
-  ('paolo.ricci@azienda.example',   'Excel avanzato',                             '2026-10-12', '2026-12-31', 'Assegnato',  NULL),
+  ('paolo.ricci@azienda.example',   'Excel avanzato',                             '2026-10-12', '2026-12-31', 'In corso',  NULL),
   ('luca.esposito@azienda.example', 'Comunicazione efficace',                     '2026-10-20', '2026-12-20', 'Annullato',  NULL),
 
   -- Novembre 2026
-  ('mario.rossi@azienda.example',   'Antincendio rischio basso',                  '2026-11-03', '2027-01-31', 'Assegnato',  NULL),
+  ('mario.rossi@azienda.example',   'Antincendio rischio basso',                  '2026-11-03', '2027-01-31', 'In corso',  NULL),
   ('giulia.verdi@azienda.example',  'Antincendio rischio basso',                  '2026-11-03', '2027-01-31', 'Completato', '2026-11-20'),
-  ('luca.esposito@azienda.example', 'Antincendio rischio basso',                  '2026-11-03', '2027-01-31', 'Assegnato',  NULL),
-  ('sara.colombo@azienda.example',  'Modello 231 e codice etico',                 '2026-11-10', '2026-11-30', 'Assegnato',  NULL),
+  ('luca.esposito@azienda.example', 'Antincendio rischio basso',                  '2026-11-03', '2027-01-31', 'In corso',  NULL),
+  ('sara.colombo@azienda.example',  'Modello 231 e codice etico',                 '2026-11-10', '2026-11-30', 'In corso',  NULL),
   ('paolo.ricci@azienda.example',   'Modello 231 e codice etico',                 '2026-11-10', '2026-11-30', 'Completato', '2026-11-25'),
-  ('sara.colombo@azienda.example',  'Inglese commerciale B1',                     '2026-11-16', '2027-05-31', 'Assegnato',  NULL),
+  ('sara.colombo@azienda.example',  'Inglese commerciale B1',                     '2026-11-16', '2027-05-31', 'In corso',  NULL),
 
   -- Dicembre 2026
-  ('mario.rossi@azienda.example',   'Excel avanzato',                             '2026-12-01', '2027-02-28', 'Assegnato',  NULL),
-  ('giulia.verdi@azienda.example',  'Primo soccorso',                             '2026-12-01', '2027-03-31', 'Assegnato',  NULL),
+  ('mario.rossi@azienda.example',   'Excel avanzato',                             '2026-12-01', '2027-02-28', 'In corso',  NULL),
+  ('giulia.verdi@azienda.example',  'Primo soccorso',                             '2026-12-01', '2027-03-31', 'In corso',  NULL),
   ('paolo.ricci@azienda.example',   'Sicurezza informatica e phishing',           '2026-12-02', '2026-12-31', 'Completato', '2026-12-04'),
-  ('luca.esposito@azienda.example', 'Primo soccorso',                             '2026-12-03', '2027-03-31', 'Assegnato',  NULL)
+  ('luca.esposito@azienda.example', 'Primo soccorso',                             '2026-12-03', '2027-03-31', 'In corso',  NULL)
 ) AS v(email, titolo, data_assegnazione, data_scadenza, stato, data_completamento)
 JOIN utenti u ON u.email = v.email
 JOIN corsi c  ON c.titolo = v.titolo;

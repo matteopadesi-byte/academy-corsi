@@ -30,7 +30,7 @@ async function leggiRisposta(risposta) {
   return dati;
 }
 
-// Chiede dei dati all'API. Es. apiGet("/richieste")
+// Chiede dei dati all'API. Es. apiGet("/corsi")
 export async function apiGet(percorso) {
   const risposta = await fetch(BASE_URL + percorso, {
     method: "GET",
@@ -51,7 +51,7 @@ export async function apiPost(percorso, corpo) {
   return leggiRisposta(risposta);
 }
 
-// Modifica dei dati sull'API. Es. apiPut("/richieste/5", { dataInizio, ... })
+// Modifica dei dati sull'API. Es. apiPut("/corsi/5", { titolo, ... })
 export async function apiPut(percorso, corpo) {
   const risposta = await fetch(BASE_URL + percorso, {
     method: "PUT",
@@ -62,7 +62,7 @@ export async function apiPut(percorso, corpo) {
   return leggiRisposta(risposta);
 }
 
-// Elimina dei dati sull'API. Es. apiDelete("/richieste/5")
+// Elimina dei dati sull'API. Es. apiDelete("/corsi/5")
 export async function apiDelete(percorso) {
   const risposta = await fetch(BASE_URL + percorso, {
     method: "DELETE",

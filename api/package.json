@@ -2,7 +2,7 @@
   "name": "academy-corsi",
   "version": "1.0.0",
   "private": true,
-  "description": "API REST per la richiesta e l'approvazione di permessi lavorativi",
+  "description": "API REST per la gestione dei percorsi formativi dell'Academy aziendale",
   "type": "module",
   "main": "server.js",
   "scripts": {

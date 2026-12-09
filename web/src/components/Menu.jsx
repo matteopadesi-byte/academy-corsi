@@ -30,13 +30,17 @@ function Menu() {
         Home
       </NavLink>
 
-      {ruolo === "Dipendente" && <NavLink to="/richieste">Le mie richieste</NavLink>}
-
-      {ruolo === "Responsabile" && (
-        <NavLink to="/da-approvare">Da approvare</NavLink>
+      {/* Ogni ruolo vede solo i link delle sue pagine. */}
+      {ruolo === "Dipendente" && (
+        <NavLink to="/miei-corsi">I miei corsi</NavLink>
       )}
-      {ruolo === "Responsabile" && <NavLink to="/calendario">Calendario</NavLink>}
-      {ruolo === "Responsabile" && <NavLink to="/statistiche">Statistiche</NavLink>}
+      {ruolo === "Referente" && <NavLink to="/corsi">Catalogo corsi</NavLink>}
+      {ruolo === "Referente" && (
+        <NavLink to="/assegnazioni">Assegnazioni</NavLink>
+      )}
+      {ruolo === "Referente" && (
+        <NavLink to="/statistiche">Statistiche</NavLink>
+      )}
 
       <button type="button" onClick={esci}>
         Esci
