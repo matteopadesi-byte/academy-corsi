@@ -1,17 +1,17 @@
 import { Routes, Route } from "react-router";
 import Home from "./components/Home.jsx";
 import Login from "./components/Login.jsx";
-import Registrazione from "./components/Registrazione.jsx";
-import NonTrovata from "./components/NonTrovata.jsx";
+import Register from "./components/Register.jsx";
+import NotFound from "./components/NotFound.jsx";
 import Menu from "./components/Menu.jsx";
-import MieiCorsi from "./components/MieiCorsi.jsx";
-import DettaglioCorso from "./components/DettaglioCorso.jsx";
-import Corsi from "./components/Corsi.jsx";
-import FormCorso from "./components/FormCorso.jsx";
-import SoloRuolo from "./components/SoloRuolo.jsx";
-import Assegnazioni from "./components/Assegnazioni.jsx";
-import NuovaAssegnazione from "./components/NuovaAssegnazione.jsx";
-import Statistiche from "./components/Statistiche.jsx";
+import RequireRole from "./components/RequireRole.jsx";
+import MyCourses from "./components/MyCourses.jsx";
+import CourseDetail from "./components/CourseDetail.jsx";
+import Courses from "./components/Courses.jsx";
+import CourseForm from "./components/CourseForm.jsx";
+import Assignments from "./components/Assignments.jsx";
+import NewAssignment from "./components/NewAssignment.jsx";
+import Statistics from "./components/Statistics.jsx";
 
 function App() {
   return (
@@ -22,80 +22,81 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/registrazione" element={<Registrazione />} />
-        {/* Pagine del dipendente: SoloRuolo le mostra solo a chi ha quel ruolo. */}
+        <Route path="/register" element={<Register />} />
+
+        {/* Pagine del dipendente: RequireRole le mostra solo a chi ha quel ruolo. */}
         <Route
-          path="/miei-corsi"
+          path="/my-courses"
           element={
-            <SoloRuolo ruolo="Dipendente">
-              <MieiCorsi />
-            </SoloRuolo>
+            <RequireRole role="Dipendente">
+              <MyCourses />
+            </RequireRole>
           }
         />
         <Route
-          path="/miei-corsi/:id"
+          path="/my-courses/:id"
           element={
-            <SoloRuolo ruolo="Dipendente">
-              <DettaglioCorso />
-            </SoloRuolo>
+            <RequireRole role="Dipendente">
+              <CourseDetail />
+            </RequireRole>
           }
         />
 
-        {/* Catalogo del referente: lo stesso FormCorso serve per creare e modificare. */}
+        {/* Catalogo del referente: lo stesso CourseForm serve per creare e modificare. */}
         <Route
-          path="/corsi"
+          path="/courses"
           element={
-            <SoloRuolo ruolo="Referente">
-              <Corsi />
-            </SoloRuolo>
+            <RequireRole role="Referente">
+              <Courses />
+            </RequireRole>
           }
         />
         <Route
-          path="/corsi/nuovo"
+          path="/courses/new"
           element={
-            <SoloRuolo ruolo="Referente">
-              <FormCorso />
-            </SoloRuolo>
+            <RequireRole role="Referente">
+              <CourseForm />
+            </RequireRole>
           }
         />
         <Route
-          path="/corsi/:id/modifica"
+          path="/courses/:id/edit"
           element={
-            <SoloRuolo ruolo="Referente">
-              <FormCorso />
-            </SoloRuolo>
+            <RequireRole role="Referente">
+              <CourseForm />
+            </RequireRole>
           }
         />
 
         {/* Assegnazioni del referente: elenco con filtri e form "Assegna". */}
         <Route
-          path="/assegnazioni"
+          path="/assignments"
           element={
-            <SoloRuolo ruolo="Referente">
-              <Assegnazioni />
-            </SoloRuolo>
+            <RequireRole role="Referente">
+              <Assignments />
+            </RequireRole>
           }
         />
         <Route
-          path="/assegnazioni/nuova"
+          path="/assignments/new"
           element={
-            <SoloRuolo ruolo="Referente">
-              <NuovaAssegnazione />
-            </SoloRuolo>
+            <RequireRole role="Referente">
+              <NewAssignment />
+            </RequireRole>
           }
         />
 
         {/* Statistiche: solo per il referente. */}
         <Route
-          path="/statistiche"
+          path="/statistics"
           element={
-            <SoloRuolo ruolo="Referente">
-              <Statistiche />
-            </SoloRuolo>
+            <RequireRole role="Referente">
+              <Statistics />
+            </RequireRole>
           }
         />
 
-        <Route path="*" element={<NonTrovata />} />
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </>
   );

@@ -8,7 +8,7 @@ function Menu() {
   useLocation();
 
   const token = localStorage.getItem("token");
-  const ruolo = localStorage.getItem("ruolo");
+  const role = localStorage.getItem("role");
 
   // Senza login (pagine di accesso e registrazione) il menu non si vede.
   if (!token) {
@@ -16,9 +16,9 @@ function Menu() {
   }
 
   // Parte quando l'utente preme "Esci": butta via token e ruolo.
-  function esci() {
+  function logout() {
     localStorage.removeItem("token");
-    localStorage.removeItem("ruolo");
+    localStorage.removeItem("role");
     navigate("/login");
   }
 
@@ -31,18 +31,16 @@ function Menu() {
       </NavLink>
 
       {/* Ogni ruolo vede solo i link delle sue pagine. */}
-      {ruolo === "Dipendente" && (
-        <NavLink to="/miei-corsi">I miei corsi</NavLink>
+      {role === "Dipendente" && (
+        <NavLink to="/my-courses">I miei corsi</NavLink>
       )}
-      {ruolo === "Referente" && <NavLink to="/corsi">Catalogo corsi</NavLink>}
-      {ruolo === "Referente" && (
-        <NavLink to="/assegnazioni">Assegnazioni</NavLink>
+      {role === "Referente" && <NavLink to="/courses">Catalogo corsi</NavLink>}
+      {role === "Referente" && (
+        <NavLink to="/assignments">Assegnazioni</NavLink>
       )}
-      {ruolo === "Referente" && (
-        <NavLink to="/statistiche">Statistiche</NavLink>
-      )}
+      {role === "Referente" && <NavLink to="/statistics">Statistiche</NavLink>}
 
-      <button type="button" onClick={esci}>
+      <button type="button" onClick={logout}>
         Esci
       </button>
     </nav>

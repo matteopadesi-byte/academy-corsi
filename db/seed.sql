@@ -27,12 +27,12 @@
 BEGIN;
 
 -- Svuota le tabelle e riparte con gli id da 1, così lo script si può rieseguire.
-TRUNCATE assegnazioni_corsi, corsi, categorie, utenti RESTART IDENTITY CASCADE;
+TRUNCATE course_assignments, courses, categories, users RESTART IDENTITY CASCADE;
 
 -- ---------------------------------------------------------------------
 -- Utenti
 -- ---------------------------------------------------------------------
-INSERT INTO utenti (nome, cognome, email, password_hash, ruolo) VALUES
+INSERT INTO users (first_name, last_name, email, password_hash, role) VALUES
   ('Laura', 'Bianchi',  'laura.bianchi@azienda.example', '$2a$12$alvKs7gYG3Fm/CS6HPdAgOOHXaDVcOmHZng.yRuqSpkFMZYQht7bq', 'Referente'),
   ('Marco', 'Ferri',    'marco.ferri@azienda.example',   '$2a$12$V/hu0XnTK/.vMmNH6aQUkeIVq11UCUOMKi6ldYo6Yo/cPnCcsJK3.', 'Referente'),
   ('Mario', 'Rossi',    'mario.rossi@azienda.example',   '$2a$12$0.2lKXVy15CaZvFuKABmNO2jVrivKAMeXFb/EXAkGQMqfiLjNcPXG', 'Dipendente'),
@@ -45,7 +45,7 @@ INSERT INTO utenti (nome, cognome, email, password_hash, ruolo) VALUES
 -- ---------------------------------------------------------------------
 -- Categorie
 -- ---------------------------------------------------------------------
-INSERT INTO categorie (nome) VALUES
+INSERT INTO categories (name) VALUES
   ('Sicurezza'),
   ('Normativa e compliance'),
   ('Informatica'),
@@ -57,8 +57,8 @@ INSERT INTO categorie (nome) VALUES
 -- L'id della categoria si ricava dal nome, così il seed non dipende
 -- dai valori generati dalle colonne IDENTITY.
 -- ---------------------------------------------------------------------
-INSERT INTO corsi (titolo, descrizione, categoria_id, durata_ore, obbligatorio, attivo)
-SELECT v.titolo, v.descrizione, c.categoria_id, v.durata_ore, v.obbligatorio, v.attivo
+INSERT INTO courses (title, description, category_id, duration_hours, mandatory, active)
+SELECT v.title, v.description, c.category_id, v.duration_hours, v.mandatory, v.active
 FROM (VALUES
   ('Sicurezza sul lavoro - formazione generale', 'Concetti di rischio, danno, prevenzione e protezione (D.Lgs. 81/08).',     'Sicurezza',              4,  true,  true),
   ('Antincendio rischio basso',                  'Prevenzione incendi, uso degli estintori e procedure di evacuazione.',     'Sicurezza',              4,  true,  true),
@@ -72,21 +72,21 @@ FROM (VALUES
   ('Gestione del tempo',                         'Priorità, pianificazione settimanale e gestione delle interruzioni.',     'Soft skills',            4,  false, false),
   ('Public speaking',                            'Preparare e presentare un intervento davanti a un pubblico.',             'Soft skills',            8,  false, true),
   ('Inglese commerciale B1',                     'Email, telefonate e riunioni in inglese con clienti e fornitori.',        'Lingue',                 20, false, true)
-) AS v(titolo, descrizione, categoria, durata_ore, obbligatorio, attivo)
-JOIN categorie c ON c.nome = v.categoria;
+) AS v(title, description, category, duration_hours, mandatory, active)
+JOIN categories c ON c.name = v.category;
 
 -- ---------------------------------------------------------------------
 -- Assegnazioni
 -- Gli id di dipendenti e corsi si ricavano da email e titolo.
 -- ---------------------------------------------------------------------
-INSERT INTO assegnazioni_corsi
-  (dipendente_id, corso_id, data_assegnazione, data_scadenza, stato, data_completamento)
-SELECT u.utente_id,
-       c.corso_id,
-       v.data_assegnazione::date,
-       v.data_scadenza::date,
-       v.stato,
-       v.data_completamento::date
+INSERT INTO course_assignments
+  (employee_id, course_id, assigned_date, due_date, status, completed_date)
+SELECT u.user_id,
+       c.course_id,
+       v.assigned_date::date,
+       v.due_date::date,
+       v.status,
+       v.completed_date::date
 FROM (VALUES
   -- Settembre 2026
   ('mario.rossi@azienda.example',   'Sicurezza sul lavoro - formazione generale', '2026-09-01', '2026-09-30', 'Completato', '2026-09-18'),
@@ -119,8 +119,8 @@ FROM (VALUES
   ('giulia.verdi@azienda.example',  'Primo soccorso',                             '2026-12-01', '2027-03-31', 'In corso',  NULL),
   ('paolo.ricci@azienda.example',   'Sicurezza informatica e phishing',           '2026-12-02', '2026-12-31', 'Completato', '2026-12-04'),
   ('luca.esposito@azienda.example', 'Primo soccorso',                             '2026-12-03', '2027-03-31', 'In corso',  NULL)
-) AS v(email, titolo, data_assegnazione, data_scadenza, stato, data_completamento)
-JOIN utenti u ON u.email = v.email
-JOIN corsi c  ON c.titolo = v.titolo;
+) AS v(email, title, assigned_date, due_date, status, completed_date)
+JOIN users u ON u.email = v.email
+JOIN courses c ON c.title = v.title;
 
 COMMIT;

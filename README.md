@@ -75,7 +75,7 @@ Codici di errore principali:
 ## Scelte
 
 - **Stati salvati**: `In corso`, `Completato` e `Annullato`. `In corso` sostituisce "Assegnato".
-- **Stato `Scaduto`**: è calcolato in lettura (`In corso` con scadenza passata), nella vista `vista_assegnazioni`. Il dipendente può completare anche un corso scaduto.
+- **Stato `Scaduto`**: è calcolato in lettura (`In corso` con scadenza passata), nella vista `assignments_view`. Il dipendente può completare anche un corso scaduto.
 - **Statistiche**:
   - il mese è quello della data di assegnazione;
   - le assegnazioni annullate non si contano;

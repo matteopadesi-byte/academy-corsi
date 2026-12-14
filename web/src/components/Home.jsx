@@ -3,74 +3,74 @@ import { Link, useNavigate } from "react-router";
 import { apiGet } from "../api.js";
 
 // Le sezioni della dashboard: ogni ruolo vede solo le sue.
-const SEZIONI = {
+const SECTIONS = {
   Dipendente: [
     {
-      percorso: "/miei-corsi",
-      titolo: "I miei corsi",
-      descrizione: "Corsi assegnati, scadenze, riepilogo e completamento",
+      path: "/my-courses",
+      title: "I miei corsi",
+      description: "Corsi assegnati, scadenze, riepilogo e completamento",
     },
   ],
   Referente: [
     {
-      percorso: "/corsi",
-      titolo: "Catalogo corsi",
-      descrizione: "Crea, modifica, disattiva o elimina i corsi",
+      path: "/courses",
+      title: "Catalogo corsi",
+      description: "Crea, modifica, disattiva o elimina i corsi",
     },
     {
-      percorso: "/assegnazioni",
-      titolo: "Assegnazioni",
-      descrizione: "Assegna i corsi ai dipendenti, filtra e annulla",
+      path: "/assignments",
+      title: "Assegnazioni",
+      description: "Assegna i corsi ai dipendenti, filtra e annulla",
     },
     {
-      percorso: "/statistiche",
-      titolo: "Statistiche",
-      descrizione: "Assegnati, completati e percentuale per mese e categoria",
+      path: "/statistics",
+      title: "Statistiche",
+      description: "Assegnati, completati e percentuale per mese e categoria",
     },
   ],
 };
 
 function Home() {
   // null finché non sappiamo chi è l'utente.
-  const [utente, setUtente] = useState(null);
-  const [errore, setErrore] = useState("");
+  const [user, setUser] = useState(null);
+  const [error, setError] = useState("");
 
   // Serve per cambiare pagina dal codice.
   const navigate = useNavigate();
 
   // useEffect esegue questo codice quando la pagina si apre.
   useEffect(() => {
-    async function caricaUtente() {
+    async function loadUser() {
       try {
         // Chiede all'API: "di chi è questo token?"
-        const dati = await apiGet("/utenti/me");
-        setUtente(dati);
+        const data = await apiGet("/users/me");
+        setUser(data);
       } catch (err) {
-        if (err.stato === 401) {
+        if (err.status === 401) {
           // Token mancante, scaduto o non valido: si torna al login.
           localStorage.removeItem("token");
-          localStorage.removeItem("ruolo");
+          localStorage.removeItem("role");
           navigate("/login", { replace: true });
         } else {
           // Altro problema. Es. "Server non raggiungibile"
-          setErrore(err.message);
+          setError(err.message);
         }
       }
     }
 
-    caricaUtente();
+    loadUser();
   }, [navigate]);
 
-  if (errore) {
+  if (error) {
     return (
       <main>
-        <p role="alert">{errore}</p>
+        <p role="alert">{error}</p>
       </main>
     );
   }
 
   // Mentre aspettiamo la risposta dell'API.
-  if (!utente) {
+  if (!user) {
     return (
       <main>
         <p>Caricamento...</p>
@@ -79,22 +79,22 @@ function Home() {
   }
 
   // Le sezioni del ruolo dell'utente ("?? []": se il ruolo non è previsto, nessuna).
-  const sezioni = SEZIONI[utente.ruolo] ?? [];
+  const sections = SECTIONS[user.role] ?? [];
 
   return (
     <main>
-      <h1>Ciao {utente.nome}</h1>
+      <h1>Ciao {user.firstName}</h1>
       <p>
-        {utente.email} ({utente.ruolo})
+        {user.email} ({user.role})
       </p>
 
       {/* Dashboard: un riquadro cliccabile per ogni sezione del proprio ruolo. */}
-      <div className="sezioni">
-        {sezioni.map((sezione) => {
+      <div className="sections">
+        {sections.map((section) => {
           return (
-            <Link key={sezione.percorso} to={sezione.percorso}>
-              <strong>{sezione.titolo}</strong>
-              <span>{sezione.descrizione}</span>
+            <Link key={section.path} to={section.path}>
+              <strong>{section.title}</strong>
+              <span>{section.description}</span>
             </Link>
           );
         })}

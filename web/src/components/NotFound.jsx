@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 
-function NonTrovata() {
+function NotFound() {
   return (
     <main>
       <h1>Pagina non trovata</h1>
@@ -11,4 +11,4 @@ function NonTrovata() {
   );
 }
 
-export default NonTrovata;
+export default NotFound;

@@ -88,7 +88,7 @@ nav + main {
 
 /* Le pagine con le tabelle hanno un riquadro più largo.
    overflow-x: se la tabella non ci sta (es. telefono) si scorre di lato. */
-main.largo {
+main.wide {
   max-width: 960px;
   overflow-x: auto;
 }
@@ -110,7 +110,7 @@ main > a:hover {
 }
 
 /* Le sezioni della Home (dashboard): un riquadro cliccabile per ognuna */
-.sezioni a {
+.sections a {
   display: block;
   margin-bottom: 12px;
   padding: 12px 16px;
@@ -119,13 +119,13 @@ main > a:hover {
   border-radius: 8px;
 }
 
-.sezioni a:hover {
+.sections a:hover {
   text-decoration: none;
   background-color: #dbeafe;
 }
 
 /* La descrizione sotto il titolo della sezione, più piccola e grigia */
-.sezioni span {
+.sections span {
   display: block;
   margin-top: 4px;
   font-size: 14px;
@@ -174,7 +174,7 @@ input[type="checkbox"] {
 /* I filtri sopra le tabelle: uno accanto all'altro.
    Le etichette vanno nella prima riga, i campi nella seconda,
    e ogni filtro occupa una colonna. */
-.filtri {
+.filters {
   display: grid;
   grid-template-rows: auto auto;
   grid-auto-flow: column;
@@ -200,11 +200,11 @@ button:hover {
 }
 
 /* Rosso: azioni che non si possono disfare (elimina, annulla) */
-button.elimina {
+button.danger {
   background-color: #b91c1c;
 }
 
-button.elimina:hover {
+button.danger:hover {
   background-color: #991b1b;
 }
 
@@ -219,7 +219,7 @@ button.elimina:hover {
 }
 
 /* Conferme */
-.conferma {
+.success {
   padding: 10px;
   color: #166534;
   background-color: #dcfce7;
@@ -286,27 +286,27 @@ td:last-child a:hover {
 }
 
 /* ===== Stati colorati =====
-   Nelle pagine lo stato ha l'attributo data-stato, es. <td data-stato="Scaduto">:
+   Nelle pagine lo stato ha l'attributo data-status, es. <td data-status="Scaduto">:
    il CSS sceglie il colore in base al valore. */
-[data-stato] {
+[data-status] {
   font-weight: 600;
 }
 
-[data-stato="In corso"] {
+[data-status="In corso"] {
   color: #1d4ed8;
 }
 
-[data-stato="Completato"],
-[data-stato="Attivo"] {
+[data-status="Completato"],
+[data-status="Attivo"] {
   color: #166534;
 }
 
-[data-stato="Scaduto"] {
+[data-status="Scaduto"] {
   color: #b91c1c;
 }
 
-[data-stato="Annullato"],
-[data-stato="Non attivo"] {
+[data-status="Annullato"],
+[data-status="Non attivo"] {
   color: #6b7280;
 }
 
@@ -322,7 +322,7 @@ td:last-child a:hover {
   }
 
   /* I filtri tornano uno sotto l'altro */
-  .filtri {
+  .filters {
     display: block;
   }
 

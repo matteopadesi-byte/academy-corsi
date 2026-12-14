@@ -1,79 +1,80 @@
 -- Academy aziendale: schema del database (PostgreSQL 17)
 -- Cancella e ricrea le tabelle: si può rieseguire quando serve.
+-- I nomi sono in inglese; i valori mostrati nell'app (ruoli, stati) restano in italiano.
 
 BEGIN;
 
-DROP VIEW IF EXISTS vista_assegnazioni;
+DROP VIEW IF EXISTS assignments_view;
 
-DROP TABLE IF EXISTS assegnazioni_corsi;
-DROP TABLE IF EXISTS corsi;
-DROP TABLE IF EXISTS categorie;
-DROP TABLE IF EXISTS utenti;
+DROP TABLE IF EXISTS course_assignments;
+DROP TABLE IF EXISTS courses;
+DROP TABLE IF EXISTS categories;
+DROP TABLE IF EXISTS users;
 
-CREATE TABLE utenti (
-    utente_id     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    nome          VARCHAR(50)  NOT NULL CHECK (btrim(nome) <> ''),
-    cognome       VARCHAR(50)  NOT NULL CHECK (btrim(cognome) <> ''),
+CREATE TABLE users (
+    user_id       INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    first_name    VARCHAR(50)  NOT NULL CHECK (btrim(first_name) <> ''),
+    last_name     VARCHAR(50)  NOT NULL CHECK (btrim(last_name) <> ''),
     email         VARCHAR(100) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    ruolo         VARCHAR(20)  NOT NULL CHECK (ruolo IN ('Dipendente', 'Referente'))
+    role          VARCHAR(20)  NOT NULL CHECK (role IN ('Dipendente', 'Referente'))
 );
 
-CREATE TABLE categorie (
-    categoria_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    nome         VARCHAR(100) NOT NULL UNIQUE CHECK (btrim(nome) <> '')
+CREATE TABLE categories (
+    category_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name        VARCHAR(100) NOT NULL UNIQUE CHECK (btrim(name) <> '')
 );
 
 -- Un corso non attivo resta nel catalogo ma non si può più assegnare.
-CREATE TABLE corsi (
-    corso_id     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    titolo       VARCHAR(150) NOT NULL CHECK (btrim(titolo) <> ''),
-    descrizione  TEXT         NOT NULL DEFAULT '',
-    categoria_id INTEGER      NOT NULL REFERENCES categorie (categoria_id),
-    durata_ore   INTEGER      NOT NULL CHECK (durata_ore > 0),
-    obbligatorio BOOLEAN      NOT NULL DEFAULT false,
-    attivo       BOOLEAN      NOT NULL DEFAULT true
+CREATE TABLE courses (
+    course_id      INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    title          VARCHAR(150) NOT NULL CHECK (btrim(title) <> ''),
+    description    TEXT         NOT NULL DEFAULT '',
+    category_id    INTEGER      NOT NULL REFERENCES categories (category_id),
+    duration_hours INTEGER      NOT NULL CHECK (duration_hours > 0),
+    mandatory      BOOLEAN      NOT NULL DEFAULT false,
+    active         BOOLEAN      NOT NULL DEFAULT true
 );
 
--- "Scaduto" non si salva: si calcola in lettura ('In corso' con data_scadenza < oggi).
--- corso_id senza ON DELETE: un corso con assegnazioni non si può eliminare.
-CREATE TABLE assegnazioni_corsi (
-    assegnazione_id    INTEGER     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    corso_id           INTEGER     NOT NULL REFERENCES corsi (corso_id),
-    dipendente_id      INTEGER     NOT NULL REFERENCES utenti (utente_id),
-    data_assegnazione  DATE        NOT NULL DEFAULT CURRENT_DATE,
-    data_scadenza      DATE        NOT NULL,
-    stato              VARCHAR(20) NOT NULL DEFAULT 'In corso'
-                       CHECK (stato IN ('In corso', 'Completato', 'Annullato')),
-    data_completamento DATE,
+-- "Scaduto" non si salva: si calcola in lettura ('In corso' con due_date < oggi).
+-- course_id senza ON DELETE: un corso con assegnazioni non si può eliminare.
+CREATE TABLE course_assignments (
+    assignment_id  INTEGER     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    course_id      INTEGER     NOT NULL REFERENCES courses (course_id),
+    employee_id    INTEGER     NOT NULL REFERENCES users (user_id),
+    assigned_date  DATE        NOT NULL DEFAULT CURRENT_DATE,
+    due_date       DATE        NOT NULL,
+    status         VARCHAR(20) NOT NULL DEFAULT 'In corso'
+                   CHECK (status IN ('In corso', 'Completato', 'Annullato')),
+    completed_date DATE,
 
-    CHECK (data_scadenza >= data_assegnazione),
-    CHECK (data_completamento >= data_assegnazione),
+    CHECK (due_date >= assigned_date),
+    CHECK (completed_date >= assigned_date),
     -- La data di completamento c'è se e solo se il corso è completato.
-    CHECK ((stato = 'Completato') = (data_completamento IS NOT NULL))
+    CHECK ((status = 'Completato') = (completed_date IS NOT NULL))
 );
 
 -- Assegnazioni con i dati di corso, categoria e dipendente.
 -- Lo stato "Scaduto" si calcola qui: 'In corso' con scadenza già passata.
-CREATE VIEW vista_assegnazioni AS
-SELECT a.assegnazione_id,
-       a.corso_id,
-       c.titolo,
-       c.descrizione,
-       c.categoria_id,
-       cat.nome AS categoria,
-       c.durata_ore,
-       c.obbligatorio,
-       a.dipendente_id,
-       u.nome || ' ' || u.cognome AS dipendente,
-       a.data_assegnazione,
-       a.data_scadenza,
-       a.data_completamento,
-       CASE WHEN a.stato = 'In corso' AND a.data_scadenza < CURRENT_DATE
-            THEN 'Scaduto' ELSE a.stato END AS stato
-FROM assegnazioni_corsi a
-JOIN corsi c ON c.corso_id = a.corso_id
-JOIN categorie cat ON cat.categoria_id = c.categoria_id
-JOIN utenti u ON u.utente_id = a.dipendente_id;
+CREATE VIEW assignments_view AS
+SELECT a.assignment_id,
+       a.course_id,
+       c.title,
+       c.description,
+       c.category_id,
+       cat.name AS category,
+       c.duration_hours,
+       c.mandatory,
+       a.employee_id,
+       u.first_name || ' ' || u.last_name AS employee,
+       a.assigned_date,
+       a.due_date,
+       a.completed_date,
+       CASE WHEN a.status = 'In corso' AND a.due_date < CURRENT_DATE
+            THEN 'Scaduto' ELSE a.status END AS status
+FROM course_assignments a
+JOIN courses c ON c.course_id = a.course_id
+JOIN categories cat ON cat.category_id = c.category_id
+JOIN users u ON u.user_id = a.employee_id;
 
 COMMIT;

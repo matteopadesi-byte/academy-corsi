@@ -5,16 +5,16 @@ import { Navigate } from "react-router";
 // - con il ruolo sbagliato mostra un messaggio al posto della pagina.
 // È solo una comodità per l'utente: la protezione vera è nel backend (401/403),
 // perché il ruolo salvato in localStorage si può cambiare a mano dal browser.
-function SoloRuolo({ ruolo, children }) {
+function RequireRole({ role, children }) {
   const token = localStorage.getItem("token");
-  const ruoloUtente = localStorage.getItem("ruolo");
+  const userRole = localStorage.getItem("role");
 
   if (!token) {
     // replace: la pagina protetta non resta nella cronologia del tasto "Indietro".
     return <Navigate to="/login" replace />;
   }
 
-  if (ruoloUtente !== ruolo) {
+  if (userRole !== role) {
     return (
       <main>
         <p role="alert">Questa pagina non è disponibile per il tuo ruolo.</p>
@@ -22,8 +22,8 @@ function SoloRuolo({ ruolo, children }) {
     );
   }
 
-  // children è la pagina scritta dentro <SoloRuolo>...</SoloRuolo> in App.jsx.
+  // children è la pagina scritta dentro <RequireRole>...</RequireRole> in App.jsx.
   return children;
 }
 
-export default SoloRuolo;
+export default RequireRole;

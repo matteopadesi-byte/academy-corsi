@@ -5,29 +5,29 @@ import { apiPost } from "../api.js";
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errore, setErrore] = useState("");
+  const [error, setError] = useState("");
 
   const navigate = useNavigate();
 
   // Parte quando l'utente preme "Accedi".
-  async function accedi(e) {
+  async function handleSubmit(e) {
     e.preventDefault(); // evita che la pagina si ricarichi
 
     try {
-      const dati = await apiPost("/utenti/login", {
+      const data = await apiPost("/users/login", {
         email: email,
         password: password,
       });
 
       // Login riuscito: salva il token e il ruolo (il ruolo serve al menu).
-      localStorage.setItem("token", dati.token);
-      localStorage.setItem("ruolo", dati.utente.ruolo);
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("role", data.user.role);
 
-      // Login riuscito: va alla home, da lì si sceglie dove andare.
+      // Va alla home, da lì si sceglie dove andare.
       navigate("/");
     } catch (err) {
       // Login fallito: mostra il messaggio del server.
-      setErrore(err.message);
+      setError(err.message);
     }
   }
 
@@ -35,7 +35,7 @@ function Login() {
     <main>
       <h1>Accedi</h1>
 
-      <form onSubmit={accedi}>
+      <form onSubmit={handleSubmit}>
         <div>
           <label htmlFor="email">Email</label>
           <input
@@ -62,10 +62,10 @@ function Login() {
       </form>
 
       {/* Il messaggio si vede solo se c'è un errore. */}
-      {errore && <p role="alert">{errore}</p>}
+      {error && <p role="alert">{error}</p>}
 
       <p>
-        Non hai un account? <Link to="/registrazione">Registrati</Link>
+        Non hai un account? <Link to="/register">Registrati</Link>
       </p>
     </main>
   );

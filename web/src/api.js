@@ -2,7 +2,7 @@
 const BASE_URL = "/api";
 
 // Prepara gli header da mandare insieme a ogni richiesta.
-function creaHeaders() {
+function createHeaders() {
   const headers = {
     "Content-Type": "application/json",
   };
@@ -18,61 +18,67 @@ function creaHeaders() {
 
 // Controlla la risposta del server.
 // Se è un errore lo lancia, altrimenti restituisce i dati.
-async function leggiRisposta(risposta) {
-  const dati = await risposta.json();
-
-  if (risposta.ok === false) {
-    const errore = new Error(dati.errore);
-    errore.stato = risposta.status;
-    throw errore;
+async function readResponse(response) {
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    // Risposta senza JSON: succede quando l'API è spenta o si sta riavviando.
+    throw new Error("Server non raggiungibile, riprova tra poco");
   }
 
-  return dati;
+  if (response.ok === false) {
+    const error = new Error(data.error);
+    error.status = response.status;
+    throw error;
+  }
+
+  return data;
 }
 
-// Chiede dei dati all'API. Es. apiGet("/corsi")
-export async function apiGet(percorso) {
-  const risposta = await fetch(BASE_URL + percorso, {
+// Chiede dei dati all'API. Es. apiGet("/courses")
+export async function apiGet(path) {
+  const response = await fetch(BASE_URL + path, {
     method: "GET",
-    headers: creaHeaders(),
+    headers: createHeaders(),
   });
 
-  return leggiRisposta(risposta);
+  return readResponse(response);
 }
 
-// Manda dei dati all'API. Es. apiPost("/utenti/login", { email, password })
-export async function apiPost(percorso, corpo) {
-  const risposta = await fetch(BASE_URL + percorso, {
+// Manda dei dati all'API. Es. apiPost("/users/login", { email, password })
+export async function apiPost(path, body) {
+  const response = await fetch(BASE_URL + path, {
     method: "POST",
-    headers: creaHeaders(),
-    body: JSON.stringify(corpo),
+    headers: createHeaders(),
+    body: JSON.stringify(body),
   });
 
-  return leggiRisposta(risposta);
+  return readResponse(response);
 }
 
-// Modifica dei dati sull'API. Es. apiPut("/corsi/5", { titolo, ... })
-export async function apiPut(percorso, corpo) {
-  const risposta = await fetch(BASE_URL + percorso, {
+// Modifica dei dati sull'API. Es. apiPut("/courses/5", { title, ... })
+export async function apiPut(path, body) {
+  const response = await fetch(BASE_URL + path, {
     method: "PUT",
-    headers: creaHeaders(),
-    body: JSON.stringify(corpo),
+    headers: createHeaders(),
+    body: JSON.stringify(body),
   });
 
-  return leggiRisposta(risposta);
+  return readResponse(response);
 }
 
-// Elimina dei dati sull'API. Es. apiDelete("/corsi/5")
-export async function apiDelete(percorso) {
-  const risposta = await fetch(BASE_URL + percorso, {
+// Elimina dei dati sull'API. Es. apiDelete("/courses/5")
+export async function apiDelete(path) {
+  const response = await fetch(BASE_URL + path, {
     method: "DELETE",
-    headers: creaHeaders(),
+    headers: createHeaders(),
   });
 
-  // 204 = eliminata, ma la risposta è vuota: non c'è niente da leggere con .json().
-  if (risposta.status === 204) {
+  // 204 = eliminato, ma la risposta è vuota: non c'è niente da leggere con .json().
+  if (response.status === 204) {
     return null;
   }
 
-  return leggiRisposta(risposta);
+  return readResponse(response);
 }

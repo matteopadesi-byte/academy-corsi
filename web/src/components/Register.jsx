@@ -2,27 +2,27 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { apiPost } from "../api.js";
 
-function Registrazione() {
-  const [nome, setNome] = useState("");
-  const [cognome, setCognome] = useState("");
+function Register() {
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [ruolo, setRuolo] = useState("Dipendente");
-  const [errore, setErrore] = useState("");
+  const [role, setRole] = useState("Dipendente");
+  const [error, setError] = useState("");
 
   const navigate = useNavigate();
 
   // Parte quando l'utente preme "Registrati".
-  async function registra(e) {
+  async function handleSubmit(e) {
     e.preventDefault(); // evita che la pagina si ricarichi
 
     try {
-      await apiPost("/utenti/register", {
-        nome: nome,
-        cognome: cognome,
+      await apiPost("/users/register", {
+        firstName: firstName,
+        lastName: lastName,
         email: email,
         password: password,
-        ruolo: ruolo,
+        role: role,
       });
 
       // Registrazione riuscita: avvisa l'utente e va al login.
@@ -30,7 +30,7 @@ function Registrazione() {
       navigate("/login");
     } catch (err) {
       // Registrazione fallita: mostra il messaggio del server.
-      setErrore(err.message);
+      setError(err.message);
     }
   }
 
@@ -38,25 +38,25 @@ function Registrazione() {
     <main>
       <h1>Registrati</h1>
 
-      <form onSubmit={registra}>
+      <form onSubmit={handleSubmit}>
         <div>
-          <label htmlFor="nome">Nome</label>
+          <label htmlFor="firstName">Nome</label>
           <input
-            id="nome"
+            id="firstName"
             type="text"
-            value={nome}
-            onChange={(e) => setNome(e.target.value)}
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
             required
           />
         </div>
 
         <div>
-          <label htmlFor="cognome">Cognome</label>
+          <label htmlFor="lastName">Cognome</label>
           <input
-            id="cognome"
+            id="lastName"
             type="text"
-            value={cognome}
-            onChange={(e) => setCognome(e.target.value)}
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
             required
           />
         </div>
@@ -79,16 +79,17 @@ function Registrazione() {
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            minLength={8}
             required
           />
         </div>
 
         <div>
-          <label htmlFor="ruolo">Ruolo</label>
+          <label htmlFor="role">Ruolo</label>
           <select
-            id="ruolo"
-            value={ruolo}
-            onChange={(e) => setRuolo(e.target.value)}
+            id="role"
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
           >
             <option value="Dipendente">Dipendente</option>
             <option value="Referente">Referente</option>
@@ -99,7 +100,7 @@ function Registrazione() {
       </form>
 
       {/* Il messaggio si vede solo se c'è un errore. */}
-      {errore && <p role="alert">{errore}</p>}
+      {error && <p role="alert">{error}</p>}
 
       <p>
         Hai già un account? <Link to="/login">Accedi</Link>
@@ -108,4 +109,4 @@ function Registrazione() {
   );
 }
 
-export default Registrazione;
+export default Register;

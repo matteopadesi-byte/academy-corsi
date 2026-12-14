@@ -51,23 +51,25 @@ academy-corsi/
 ├── docker-compose.yml        avvia Postgres e pgAdmin
 ├── .env.example              modello per .env (password del database)
 ├── db/
-│   ├── schema.sql            tabelle, vincoli e vista vista_assegnazioni
+│   ├── schema.sql            tabelle, vincoli e vista assignments_view
 │   └── seed.sql              dati di prova (utenti, categorie, corsi, assegnazioni)
 ├── docs/
 │   ├── traccia.pdf           la traccia d'esame
 │   ├── endpoint.md           tabella delle API, errori, regole sugli stati
 │   └── studio.md             questa guida
 ├── api/
-│   ├── server.js             avvia Express e monta le rotte su /api
+│   ├── server.js             avvia Express e monta un file di routes per ogni argomento
 │   ├── mock/mock.http        prove di tutte le API (REST Client)
 │   └── src/
-│       ├── config/           env.js (legge .env), db.js (collegamento a Postgres)
-│       ├── middlewares/      autenticazione.js (token e ruoli), gestioneErrori.js
-│       ├── utils/            ErroreHttp, validazione, token (JWT), password (bcrypt)
-│       ├── routes/           URL e permessi di ogni API
-│       ├── controllers/      leggono la richiesta e mandano la risposta
-│       ├── services/         le regole della traccia (validazioni, 404, 409)
-│       └── repositories/     le query SQL
+│       ├── config.js         legge il .env e apre il collegamento a Postgres (pool)
+│       ├── middlewares.js    authenticate (token), onlyManagers/onlyEmployees, errorHandler
+│       ├── utils.js          HttpError, controlli su id e testi, password (bcrypt), token (JWT)
+│       └── routes/           un file per argomento, con permessi, controlli e query
+│           ├── users.js         register, login, me, dipendenti
+│           ├── categories.js      elenco delle categorie
+│           ├── courses.js          catalogo: elenco, crea, modifica, disattiva, elimina
+│           ├── assignments.js   elenco, dettaglio, completa, assegna, annulla
+│           └── statistics.js    riepilogo per mese e categoria
 └── web/
     ├── vite.config.js        proxy: le chiamate /api vanno all'API su :3000
     └── src/
@@ -79,25 +81,25 @@ academy-corsi/
 
 Le pagine del frontend:
 
-| URL                   | File                    | Ruolo      | Cosa fa                                           |
-| --------------------- | ----------------------- | ---------- | ------------------------------------------------- |
-| `/login`              | `Login.jsx`             | tutti      | accesso, salva token e ruolo                      |
-| `/registrazione`      | `Registrazione.jsx`     | tutti      | registrazione con scelta del ruolo                |
-| `/`                   | `Home.jsx`              | tutti      | dashboard: le sezioni del proprio ruolo           |
-| `/miei-corsi`         | `MieiCorsi.jsx`         | Dipendente | i miei corsi, riepilogo, filtri stato e categoria |
-| `/miei-corsi/:id`     | `DettaglioCorso.jsx`    | Dipendente | dettaglio e "Segna come completato"               |
-| `/corsi`              | `Corsi.jsx`             | Referente  | catalogo con filtri, disattiva, elimina           |
-| `/corsi/nuovo`        | `FormCorso.jsx`         | Referente  | crea un corso                                     |
-| `/corsi/:id/modifica` | `FormCorso.jsx`         | Referente  | modifica un corso (stesso form)                   |
-| `/assegnazioni`       | `Assegnazioni.jsx`      | Referente  | elenco con 4 filtri, annulla                      |
-| `/assegnazioni/nuova` | `NuovaAssegnazione.jsx` | Referente  | assegna un corso con scadenza                     |
-| `/statistiche`        | `Statistiche.jsx`       | Referente  | tabella per mese e categoria con filtri           |
+| URL                 | File                | Ruolo      | Cosa fa                                           |
+| ------------------- | ------------------- | ---------- | ------------------------------------------------- |
+| `/login`            | `Login.jsx`         | tutti      | accesso, salva token e ruolo                      |
+| `/register`         | `Register.jsx`      | tutti      | registrazione con scelta del ruolo                |
+| `/`                 | `Home.jsx`          | tutti      | dashboard: le sezioni del proprio ruolo           |
+| `/my-courses`       | `MyCourses.jsx`     | Dipendente | i miei corsi, riepilogo, filtri stato e categoria |
+| `/my-courses/:id`   | `CourseDetail.jsx`  | Dipendente | dettaglio e "Segna come completato"               |
+| `/courses`          | `Courses.jsx`       | Referente  | catalogo con filtri, disattiva, elimina           |
+| `/courses/new`      | `CourseForm.jsx`    | Referente  | crea un corso                                     |
+| `/courses/:id/edit` | `CourseForm.jsx`    | Referente  | modifica un corso (stesso form)                   |
+| `/assignments`      | `Assignments.jsx`   | Referente  | elenco con 4 filtri, annulla                      |
+| `/assignments/new`  | `NewAssignment.jsx` | Referente  | assegna un corso con scadenza                     |
+| `/statistics`       | `Statistics.jsx`    | Referente  | tabella per mese e categoria con filtri           |
 
 Componenti di servizio:
 
 - `Menu.jsx`: il menu in alto, con i link del proprio ruolo.
-- `SoloRuolo.jsx`: la guardia delle pagine riservate.
-- `NonTrovata.jsx`: la pagina 404.
+- `RequireRole.jsx`: la guardia delle pagine riservate.
+- `NotFound.jsx`: la pagina 404.
 
 ---
 
@@ -105,40 +107,38 @@ Componenti di servizio:
 
 Esempio: il dipendente Mario apre il dettaglio di un suo corso e preme **"Segna come completato"**.
 
-1. **Frontend** (`DettaglioCorso.jsx`, funzione `completa`):
+1. **Frontend** (`CourseDetail.jsx`, funzione `complete`):
    - chiede conferma con `confirm(...)`;
-   - poi chiama `apiPut("/assegnazioni-corsi/5/completa", {})`.
+   - poi chiama `apiPut("/course-assignments/5/complete", {})`.
 2. **`api.js`**:
    - aggiunge l'header `Authorization: Bearer <token>`, con il token preso da `localStorage`;
-   - fa la `fetch` su `/api/assegnazioni-corsi/5/completa`.
+   - fa la `fetch` su `/api/course-assignments/5/complete`.
 3. **Vite** (`vite.config.js`): il proxy gira la richiesta all'API su `localhost:3000`.
 4. **`server.js`**:
    - `express.json()` legge il corpo;
-   - poi la richiesta passa a `routes/index.js`, che la manda ad `assegnazioniRoutes.js` (prefisso `/assegnazioni-corsi`).
-5. **`assegnazioniRoutes.js`**:
-   - `router.use(autentica)` controlla il token: se manca o non è valido risponde **401**, altrimenti riempie `req.utente = { id, ruolo }`;
-   - `router.put("/:id/completa", soloDipendenti, ...)` controlla il ruolo: un referente riceve **403**.
-6. **Controller** (`assegnazioniController.completa`): passa `req.utente` e `req.params.id` al service.
-7. **Service** (`assegnazioniService.completa`):
-   - `trovaConControllo` trasforma l'id in numero (**400** se non è valido);
-   - cerca l'assegnazione: se non esiste, o è di un altro dipendente, risponde **404**;
-   - chiama il repository: se non ha cambiato nessuna riga, risponde **409** perché l'assegnazione era già Completato o Annullato.
-8. **Repository** (`assegnazioniRepository.completa`) esegue:
+   - `app.use("/api/course-assignments", assignments)` manda la richiesta a `src/routes/assignments.js`.
+5. **`routes/assignments.js`**, i permessi:
+   - `router.use(authenticate)` in cima al file controlla il token: se manca o non è valido risponde **401**, altrimenti riempie `req.user = { id, role }`;
+   - `router.put("/:id/complete", onlyEmployees, ...)` controlla il ruolo: un referente riceve **403**.
+6. **La rotta `/:id/complete`, i controlli:**
+   - `findAllowed` trasforma l'id in numero (**400** se non è valido);
+   - cerca l'assegnazione: se non esiste, o è di un altro dipendente, risponde **404**.
+7. **La rotta, la query:**
    ```sql
-   UPDATE assegnazioni_corsi
-   SET stato = 'Completato', data_completamento = CURRENT_DATE
-   WHERE assegnazione_id = $1 AND stato = 'In corso'
+   UPDATE course_assignments
+   SET status = 'Completato', completed_date = CURRENT_DATE
+   WHERE assignment_id = $1 AND status = 'In corso'
    ```
-   e restituisce `rowCount`, cioè le righe cambiate.
-9. **Database**: i vincoli `CHECK` fanno da rete di sicurezza, per esempio "data di completamento presente solo se Completato".
-10. **Risposta**:
-    - il service rilegge l'assegnazione dalla vista e la restituisce, il controller la manda come JSON;
-    - se in un punto qualunque è stato lanciato un errore, lo prende `gestioneErrori.js` e risponde `{ "errore": "..." }` con il codice giusto.
-11. **Frontend**:
+   Se `rowCount` (le righe cambiate) è 0, risponde **409**: l'assegnazione era già Completato o Annullato.
+8. **Database**: i vincoli `CHECK` fanno da rete di sicurezza, per esempio "data di completamento presente solo se Completato".
+9. **Risposta**:
+   - la rotta rilegge l'assegnazione dalla vista (`getAssignment`) e la manda come JSON;
+   - se in un punto qualunque è stato lanciato un errore, lo prende `errorHandler` (in `middlewares.js`) e risponde `{ "error": "..." }` con il codice giusto.
+10. **Frontend**:
     - se va tutto bene, aggiorna lo stato con i dati nuovi e mostra "Corso segnato come completato";
     - se c'è un errore, mostra il messaggio del server in rosso.
 
-> Regola per orientarsi: **i permessi per ruolo sono nelle routes, le regole della traccia (404, 409, validazioni) nei services, l'SQL nei repositories.**
+> Regola per orientarsi: **dall'URL al file.** `/api/courses/...` è in `routes/courses.js`, `/api/course-assignments/...` in `routes/assignments.js`, e così via. Dentro il file si cerca `router.metodo("percorso"`: lì ci sono permessi, controlli e query di quella API.
 
 ---
 
@@ -169,55 +169,55 @@ Il metodo: **una funzionalità completa alla volta** (query → rotta → prova 
 ### Passo 1 – Stack completo e utenti (9/12)
 
 - Database avviato con Docker (schema e seed partono da soli al primo avvio), API e frontend avviati.
-- Creato `routes/index.js`, il "centralino" che dà il prefisso a ogni gruppo di rotte.
+- Creato `routes/index.js`, il "centralino" che dà il prefisso a ogni gruppo di rotte (tolto nel passo 7).
 - **Semplificato** il codice copiato:
   - tolto il log delle chiamate;
-  - l'autenticazione ora ha `soloReferenti` e `soloDipendenti`;
-  - `gestioneErrori` trasforma gli errori di dati di Postgres in 400;
-  - `validazione.js` ha solo tre funzioni.
+  - l'autenticazione ora ha `onlyManagers` e `onlyEmployees`;
+  - `errorHandler` trasforma gli errori di dati di Postgres in 400;
+  - le funzioni di validazione sono solo tre (oggi in `utils.js`).
 - **Registrazione con scelta del ruolo**: un select nel form e il controllo nel backend (il ruolo deve essere Dipendente o Referente).
 
 ### Passo 2 – Area del dipendente (9/12)
 
-- Nel database: la vista **`vista_assegnazioni`**.
+- Nel database: la vista **`assignments_view`**.
   - Unisce assegnazione, corso, categoria e dipendente.
   - Calcola lo stato Scaduto.
-- In `db.js`: le date restano testo (`setTypeParser(1082)`), così non slittano di un giorno per il fuso orario.
+- Nel collegamento al database (oggi `config.js`): le date restano testo (`setTypeParser(1082)`), così non slittano di un giorno per il fuso orario.
 - API:
-  - `GET /api/categorie`;
-  - `GET /api/assegnazioni-corsi` con i filtri (il dipendente vede solo le sue);
+  - `GET /api/categories`;
+  - `GET /api/course-assignments` con i filtri (il dipendente vede solo le sue);
   - `GET /:id` (l'assegnazione di un altro risponde 404);
-  - `PUT /:id/completa` (solo dipendente, 409 se non è più In corso).
+  - `PUT /:id/complete` (solo dipendente, 409 se non è più In corso).
 - Pagine:
-  - `MieiCorsi.jsx`: riepilogo completati / da completare / scaduti; filtri in memoria per stato e categoria, compresa l'opzione "Da completare";
-  - `DettaglioCorso.jsx`: dettaglio con il pulsante "Segna come completato".
+  - `MyCourses.jsx`: riepilogo completati / da completare / scaduti; filtri in memoria per stato e categoria, compresa l'opzione "Da completare";
+  - `CourseDetail.jsx`: dettaglio con il pulsante "Segna come completato".
 
 ### Passo 3 – Catalogo corsi del referente (9/12)
 
-- API `/api/corsi`, tutta con `soloReferenti`:
-  - elenco con i filtri `categoriaId` e `attivo`;
+- API `/api/courses`, tutta con `onlyManagers`:
+  - elenco con i filtri `categoryId` e `active`;
   - dettaglio, crea, modifica, disattiva;
   - elimina: risponde **409** se il corso ha assegnazioni, grazie alla chiave esterna del database.
 - Pagine:
-  - `Corsi.jsx`: filtri tramite API; Modifica, Disattiva ed Elimina con i messaggi di conferma o errore;
-  - `FormCorso.jsx`: **un solo form** per creare e modificare.
-- Aggiunta la guardia **`SoloRuolo.jsx`**. Prima un dipendente che scriveva `/corsi` a mano vedeva la pagina vuota; ora vede un messaggio.
+  - `Courses.jsx`: filtri tramite API; Modifica, Disattiva ed Elimina con i messaggi di conferma o errore;
+  - `CourseForm.jsx`: **un solo form** per creare e modificare.
+- Aggiunta la guardia **`RequireRole.jsx`**. Prima un dipendente che scriveva `/courses` a mano vedeva la pagina vuota; ora vede un messaggio.
 
 ### Passo 4 – Assegnazioni del referente (9/12)
 
 - API:
-  - `GET /api/utenti/dipendenti`;
-  - `POST /api/assegnazioni-corsi`: controlla le date, il corso attivo (409) e che chi riceve sia un dipendente;
-  - `PUT /:id/annulla`: 409 se l'assegnazione non è In corso.
+  - `GET /api/users/employees`;
+  - `POST /api/course-assignments`: controlla le date, il corso attivo (409) e che chi riceve sia un dipendente;
+  - `PUT /:id/cancel`: 409 se l'assegnazione non è In corso.
 - Pagine:
-  - `Assegnazioni.jsx`: 4 filtri tramite API, pulsante Annulla solo dove ha senso;
-  - `NuovaAssegnazione.jsx`: nel menu ci sono solo i corsi attivi; la data di assegnazione è oggi; la scadenza non può essere precedente.
+  - `Assignments.jsx`: 4 filtri tramite API, pulsante Annulla solo dove ha senso;
+  - `NewAssignment.jsx`: nel menu ci sono solo i corsi attivi; la data di assegnazione è oggi; la scadenza non può essere precedente.
 
 ### Passo 5 – Statistiche (9/12)
 
-- API `GET /api/statistiche/academy?mese=&categoriaId=&dipendenteId=`, solo per il referente.
+- API `GET /api/statistics/academy?month=&categoryId=&employeeId=`, solo per il referente.
   - È una sola query con `GROUP BY` mese e categoria.
-- Pagina `Statistiche.jsx`: filtri per mese (`input type="month"`), categoria e dipendente; il risultato è una tabella.
+- Pagina `Statistics.jsx`: filtri per mese (`input type="month"`), categoria e dipendente; il risultato è una tabella.
 
 ### Passo 6 – Rifinitura (9/12)
 
@@ -229,40 +229,69 @@ Il metodo: **una funzionalità completa alla volta** (query → rotta → prova 
 - **Home** come dashboard: un riquadro cliccabile per ogni sezione del proprio ruolo.
 - **README** con avvio e credenziali; questa guida; commenti nei file rimasti senza; formattazione uniforme con Prettier.
 
+### Passo 7 – Backend semplificato e ritocchi (14/12)
+
+- **Backend riorganizzato su consiglio del professore**: da 26 file in 7 cartelle a 9 file.
+  - Prima ogni API era divisa in 4 file: routes, controller, service, repository.
+  - Ora ogni argomento ha **un solo file** in `routes/`, con permessi, controlli e query insieme.
+  - `config/`, `middlewares/` e `utils/` sono diventati tre file singoli (`config.js`, `middlewares.js`, `utils.js`).
+  - `routes/index.js` è stato tolto: le rotte si montano direttamente in `server.js`.
+  - Ogni file è diviso in **sezioni commentate** (`// ===== ... =====`), così si vede subito come è organizzato.
+  - Il comportamento è identico: prima e dopo sono state confrontate le risposte di 96 prove sulle API.
+- **Ritocchi all'interfaccia**:
+  - se l'API è spenta compare "Server non raggiungibile, riprova tra poco" invece di un errore tecnico (`api.js`);
+  - nelle pagine con i filtri tramite API, un messaggio d'errore sparisce quando i dati arrivano di nuovo;
+  - in registrazione il browser controlla già la lunghezza minima della password (`minLength={8}`).
+
+### Passo 8 – Nomi del codice in inglese (14/12)
+
+- **Regola: il codice è in inglese, l'app resta in italiano.**
+- In inglese:
+  - tabelle e colonne (`users`, `courses`, `course_assignments`, `due_date`...) e la vista `assignments_view`;
+  - URL delle API (`/api/courses`, `/api/course-assignments`, `/:id/complete`...), filtri (`categoryId`, `status`...) e campi JSON;
+  - funzioni, variabili, file e componenti (`authenticate`, `onlyManagers`, `MyCourses.jsx`...);
+  - percorsi delle pagine (`/my-courses`, `/courses/new`...) e classi CSS.
+- In italiano:
+  - tutti i testi che vede l'utente (pulsanti, titoli, messaggi d'errore);
+  - i valori dei dati: stati (`In corso`, `Completato`, `Scaduto`, `Annullato`), ruoli (`Dipendente`, `Referente`), titoli dei corsi, nomi delle categorie;
+  - i commenti nel codice.
+- La tabella "Corrispondenza con i nomi della traccia" in `docs/endpoint.md` collega i nomi della traccia (es. `/api/assegnazioni-corsi`) a quelli usati qui.
+- Dopo il cambio il database va ricreato (`docker compose down -v` e `docker compose up -d`) e nel browser bisogna uscire e rientrare: la chiave salvata in `localStorage` ora si chiama `role`.
+
 ---
 
 ## 5. Dove si trova cosa
 
 La griglia valuta 9 funzioni dall'interfaccia. Per ognuna, ecco dove guardare:
 
-| Funzione (griglia)                   | Pagina                                      | API                                             | Regole nel backend                                                       |
-| ------------------------------------ | ------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------ |
-| Registrazione                        | `Registrazione.jsx`                         | `POST /utenti/register`                         | `utentiService.registra` (validazioni, ruolo, hash, 409 email doppia)    |
-| Login e dashboard per ruolo          | `Login.jsx`, `Home.jsx`, `Menu.jsx`         | `POST /utenti/login`, `GET /utenti/me`          | `utentiService.login` (bcrypt, token JWT con id e ruolo)                 |
-| Assegnazioni del dipendente + filtri | `MieiCorsi.jsx`                             | `GET /assegnazioni-corsi`                       | `assegnazioniService.elenco` (id del dipendente preso dal token)         |
-| Completamento e riepilogo            | `DettaglioCorso.jsx`, `MieiCorsi.jsx`       | `GET /:id`, `PUT /:id/completa`                 | `assegnazioniService.trovaConControllo` (404), `completa` (409)          |
-| Catalogo corsi                       | `Corsi.jsx`, `FormCorso.jsx`                | `GET/POST/PUT /corsi`                           | `corsiService.leggiDatiCorso` (validazioni), `crea`, `modifica`          |
-| Disattiva ed elimina corso           | `Corsi.jsx`                                 | `PUT /corsi/:id/disattiva`, `DELETE /corsi/:id` | `corsiService.elimina` (errore 23503 → 409)                              |
-| Assegna e annulla                    | `NuovaAssegnazione.jsx`, `Assegnazioni.jsx` | `POST /assegnazioni-corsi`, `PUT /:id/annulla`  | `assegnazioniService.crea` (date, corso attivo, dipendente), `annulla`   |
-| Elenco assegnazioni con filtri       | `Assegnazioni.jsx`                          | `GET /assegnazioni-corsi?...`                   | `assegnazioniRepository.elenco` (filtri facoltativi)                     |
-| Statistiche con filtri               | `Statistiche.jsx`                           | `GET /statistiche/academy?...`                  | `statisticheRepository.academy` (la query), `statisticheService.academy` |
+| Funzione (griglia)                   | Pagina                                 | API                                                  | Regole nel backend (`api/src/routes/`)                                     |
+| ------------------------------------ | -------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------- |
+| Registrazione                        | `Register.jsx`                         | `POST /users/register`                               | `users.js`, rotta `/register` (validazioni, ruolo, hash, 409 email doppia) |
+| Login e dashboard per ruolo          | `Login.jsx`, `Home.jsx`, `Menu.jsx`    | `POST /users/login`, `GET /users/me`                 | `users.js`, rotte `/login` (bcrypt, token con id e ruolo) e `/me`          |
+| Assegnazioni del dipendente + filtri | `MyCourses.jsx`                        | `GET /course-assignments`                            | `assignments.js`, `router.get("/")` (id del dipendente preso dal token)    |
+| Completamento e riepilogo            | `CourseDetail.jsx`, `MyCourses.jsx`    | `GET /:id`, `PUT /:id/complete`                      | `assignments.js`: `findAllowed` (404), rotta `/:id/complete` (409)         |
+| Catalogo corsi                       | `Courses.jsx`, `CourseForm.jsx`        | `GET/POST/PUT /courses`                              | `courses.js`: `parseCourse` (validazioni), rotte POST e PUT                |
+| Disattiva ed elimina corso           | `Courses.jsx`                          | `PUT /courses/:id/deactivate`, `DELETE /courses/:id` | `courses.js`, rotta DELETE (errore 23503 → 409)                            |
+| Assegna e annulla                    | `NewAssignment.jsx`, `Assignments.jsx` | `POST /course-assignments`, `PUT /:id/cancel`        | `assignments.js`, rotte POST (date, corso attivo, dipendente) e `/cancel`  |
+| Elenco assegnazioni con filtri       | `Assignments.jsx`                      | `GET /course-assignments?...`                        | `assignments.js`, `router.get("/")` (filtri facoltativi nella query)       |
+| Statistiche con filtri               | `Statistics.jsx`                       | `GET /statistics/academy?...`                        | `statistics.js` (controllo del mese e query con `GROUP BY`)                |
 
 ### Dove sono controllate le regole della traccia
 
-| Regola                                                               | Dove                                                                                       | Risposta |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------- |
-| Senza login niente API (tranne register e login)                     | `autentica` in `middlewares/autenticazione.js`, usato nelle routes                         | 401      |
-| Solo il referente gestisce corsi, assegna, annulla, vede statistiche | `soloReferenti` nelle routes (`corsiRoutes`: `router.use(autentica, soloReferenti)`)       | 403      |
-| Solo il dipendente completa                                          | `soloDipendenti` in `assegnazioniRoutes`                                                   | 403      |
-| Il dipendente vede solo le sue assegnazioni (elenco)                 | `assegnazioniService.elenco`: `dipendenteId = utente.id` se Dipendente                     | –        |
-| Il dipendente non apre quelle altrui (dettaglio, completa)           | `assegnazioniService.trovaConControllo`                                                    | 404      |
-| Corso con assegnazioni non eliminabile                               | chiave esterna in `schema.sql` + `corsiService.elimina` (codice 23503)                     | 409      |
-| Corso non attivo non assegnabile                                     | `assegnazioniService.crea` (`if (!corso.attivo)`)                                          | 409      |
-| Completare/annullare solo se In corso                                | `UPDATE ... AND stato = 'In corso'` nel repository + `rowCount === 0` nel service          | 409      |
-| Scadenza non prima dell'assegnazione                                 | `assegnazioniService.crea` + `CHECK` in `schema.sql`                                       | 400      |
-| Durata > 0, titolo e categoria obbligatori                           | `corsiService.leggiDatiCorso` + `CHECK` in `schema.sql`                                    | 400      |
-| Email unica                                                          | `UNIQUE` in `schema.sql` + `utentiService.registra` (codice 23505)                         | 409      |
-| Password mai salvata in chiaro né restituita                         | `utils/password.js` (bcrypt); le query non selezionano mai `password_hash` tranne al login | –        |
+| Regola                                                               | Dove                                                                                                | Risposta |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------- |
+| Senza login niente API (tranne register e login)                     | `authenticate` in `middlewares.js`, messo nei file di routes                                        | 401      |
+| Solo il referente gestisce corsi, assegna, annulla, vede statistiche | `onlyManagers` (in `courses.js` per tutto il file: `router.use(authenticate, onlyManagers)`)        | 403      |
+| Solo il dipendente completa                                          | `onlyEmployees` sulla rotta `/:id/complete` di `assignments.js`                                     | 403      |
+| Il dipendente vede solo le sue assegnazioni (elenco)                 | `assignments.js`, `router.get("/")`: `employeeId = req.user.id` se Dipendente                       | –        |
+| Il dipendente non apre quelle altrui (dettaglio, completa)           | `assignments.js`, funzione `findAllowed`                                                            | 404      |
+| Corso con assegnazioni non eliminabile                               | chiave esterna in `schema.sql` + rotta DELETE di `courses.js` (codice 23503)                        | 409      |
+| Corso non attivo non assegnabile                                     | `assignments.js`, rotta POST (`if (!course.rows[0].active)`)                                        | 409      |
+| Completare/annullare solo se In corso                                | `UPDATE ... AND status = 'In corso'` + `rowCount === 0`, nelle rotte `/complete` e `/cancel`        | 409      |
+| Scadenza non prima dell'assegnazione                                 | `assignments.js`, rotta POST + `CHECK` in `schema.sql`                                              | 400      |
+| Durata > 0, titolo e categoria obbligatori                           | `courses.js`, funzione `parseCourse` + `CHECK` in `schema.sql`                                      | 400      |
+| Email unica                                                          | `UNIQUE` in `schema.sql` + rotta `/register` di `users.js` (codice 23505)                           | 409      |
+| Password mai salvata in chiaro né restituita                         | `hashPassword` in `utils.js` (bcrypt); le query non selezionano mai `password_hash` tranne al login | –        |
 
 ---
 
@@ -270,32 +299,32 @@ La griglia valuta 9 funzioni dall'interfaccia. Per ognuna, ecco dove guardare:
 
 File: `db/schema.sql`. Docker lo esegue da solo al primo avvio, insieme a `seed.sql`.
 
-| Tabella              | Colonne principali                                                                   | Vincoli importanti                                                                                                                          |
-| -------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `utenti`             | nome, cognome, email, password_hash, ruolo                                           | email `UNIQUE`; ruolo solo `Dipendente` o `Referente`                                                                                       |
-| `categorie`          | nome                                                                                 | nome `UNIQUE`                                                                                                                               |
-| `corsi`              | titolo, descrizione, categoria_id, durata_ore, obbligatorio, attivo                  | `durata_ore > 0`; titolo non vuoto; categoria esistente (FK)                                                                                |
-| `assegnazioni_corsi` | corso_id, dipendente_id, data_assegnazione, data_scadenza, stato, data_completamento | stato solo `In corso`/`Completato`/`Annullato`; scadenza e completamento ≥ assegnazione; completamento presente **se e solo se** Completato |
+| Tabella              | Colonne principali                                                      | Vincoli importanti                                                                                                                           |
+| -------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`              | first_name, last_name, email, password_hash, role                       | email `UNIQUE`; role solo `Dipendente` o `Referente`                                                                                         |
+| `categories`         | name                                                                    | name `UNIQUE`                                                                                                                                |
+| `courses`            | title, description, category_id, duration_hours, mandatory, active      | `duration_hours > 0`; titolo non vuoto; categoria esistente (FK)                                                                             |
+| `course_assignments` | course_id, employee_id, assigned_date, due_date, status, completed_date | status solo `In corso`/`Completato`/`Annullato`; scadenza e completamento ≥ assegnazione; completamento presente **se e solo se** Completato |
 
 Le scelte da saper spiegare:
 
-- **Perché una tabella `categorie`** e non un testo nel corso: serve ai filtri e alle statistiche, e così non ci sono nomi scritti in modi diversi.
-- **`corso_id` senza `ON DELETE`**:
+- **Perché una tabella `categories`** e non un testo nel corso: serve ai filtri e alle statistiche, e così non ci sono nomi scritti in modi diversi.
+- **`course_id` senza `ON DELETE`**:
   - se un corso ha assegnazioni, il database rifiuta il `DELETE` con il codice di errore 23503 (chiave esterna);
   - il service lo trasforma in 409.
   - La regola è garantita dal database, non da un controllo che si potrebbe dimenticare.
-- **`CHECK ((stato = 'Completato') = (data_completamento IS NOT NULL))`**:
+- **`CHECK ((status = 'Completato') = (completed_date IS NOT NULL))`**:
   - confronta due vero/falso: devono essere uguali;
   - quindi una data di completamento senza stato Completato è impossibile, e anche il contrario.
-- **La vista `vista_assegnazioni`**:
+- **La vista `assignments_view`**:
   - è una query salvata che si usa come una tabella;
   - unisce i dati (titolo del corso, nome della categoria, nome del dipendente);
   - calcola lo stato:
     ```sql
-    CASE WHEN a.stato = 'In corso' AND a.data_scadenza < CURRENT_DATE
-         THEN 'Scaduto' ELSE a.stato END AS stato
+    CASE WHEN a.status = 'In corso' AND a.due_date < CURRENT_DATE
+         THEN 'Scaduto' ELSE a.status END AS status
     ```
-  - Così il filtro `stato=Scaduto` e le statistiche usano lo stato calcolato senza ripetere la formula.
+  - Così il filtro `status=Scaduto` e le statistiche usano lo stato calcolato senza ripetere la formula.
 - **`GENERATED ALWAYS AS IDENTITY`**: l'id lo assegna il database (1, 2, 3...).
 
 I dati di prova (`db/seed.sql`):
@@ -312,17 +341,16 @@ I dati di prova (`db/seed.sql`):
 
 ## 7. Concetti del backend
 
-- **Struttura a strati**:
-  - le _routes_ dicono quale URL, con quali permessi e quale funzione;
-  - i _controllers_ leggono `req` e mandano `res`, senza regole;
-  - i _services_ contengono le regole e lanciano gli errori;
-  - i _repositories_ contengono solo SQL.
-  - Così ogni cosa si trova in un posto preciso.
-- **`ErroreHttp`**:
-  - un service scrive `throw new ErroreHttp(409, "messaggio")`;
-  - Express 5 manda da solo gli errori delle funzioni `async` a `gestioneErrori`, che risponde con quel codice.
-  - Per questo nei controller non c'è nessun `try/catch`.
-- **`gestioneErrori.js`**:
+- **Un file per argomento**:
+  - `server.js` collega ogni prefisso al suo file: `/api/courses` va a `routes/courses.js`;
+  - dentro il file ogni rotta ha, nell'ordine: permessi (`authenticate`, `onlyManagers`...), controlli sui dati, query SQL, risposta;
+  - quello che serve a più rotte dello stesso file sta in cima, nella sezione "Query e controlli comuni" (es. `parseCourse`, `findAllowed`);
+  - quello che serve a tutti i file sta in `config.js` (database), `middlewares.js` (token, ruoli, errori) e `utils.js` (strumenti).
+- **`HttpError`**:
+  - una rotta scrive `throw new HttpError(409, "messaggio")`;
+  - Express 5 manda da solo gli errori delle funzioni `async` a `errorHandler`, che risponde con quel codice.
+  - Per questo le rotte non hanno bisogno di un `try/catch` per rispondere agli errori: lo usano solo per tradurre un codice di Postgres (es. 23503) in un messaggio chiaro.
+- **`errorHandler`** (in `middlewares.js`):
   - un middleware con **4 parametri** `(err, req, res, next)`: Express lo riconosce come gestore degli errori proprio dal numero;
   - trasforma anche gli errori di vincolo di Postgres (CHECK, NOT NULL, date non valide) in 400 "Dati non validi";
   - un errore inatteso diventa 500 e viene stampato nel terminale.
@@ -330,29 +358,29 @@ I dati di prova (`db/seed.sql`):
   - i valori viaggiano separati dal testo della query, quindi niente SQL injection;
   - nelle query non c'è mai `SELECT *`: si elencano le colonne, così l'hash della password non esce per sbaglio.
 - **Filtri facoltativi**:
-  - `WHERE ($1::int IS NULL OR categoria_id = $1)`: se il filtro non c'è, si passa `null` e la condizione è sempre vera;
+  - `WHERE ($1::int IS NULL OR category_id = $1)`: se il filtro non c'è, si passa `null` e la condizione è sempre vera;
   - così una sola query va bene per tutte le combinazioni di filtri;
   - il `::int` dice a Postgres il tipo del parametro quando è `null`.
-- **`UPDATE ... WHERE id = $1 AND stato = 'In corso'`** + `rowCount`:
+- **`UPDATE ... WHERE id = $1 AND status = 'In corso'`** + `rowCount`:
   - il controllo dello stato e la modifica avvengono in un colpo solo;
   - se `rowCount` è 0, l'assegnazione era già Completato o Annullato e il service risponde 409.
 - **JWT**:
   - al login il server firma un token con l'id (`sub`) e il ruolo;
   - il frontend lo rimanda in ogni richiesta (`Authorization: Bearer ...`);
-  - `autentica` lo verifica con la chiave segreta `JWT_SECRET`: chi cambia il ruolo nel token rompe la firma;
+  - `authenticate` lo verifica con la chiave segreta `JWT_SECRET`: chi cambia il ruolo nel token rompe la firma;
   - il token scade dopo 1 ora (`JWT_EXPIRES_IN`).
 - **bcrypt**:
   - la password si salva come hash, un'impronta che non si può invertire;
   - al login `bcrypt.compare` confronta la password scritta con l'hash;
   - "Credenziali non valide" è lo stesso messaggio per email inesistente e per password sbagliata, così non si scopre quali email sono registrate.
-- **`leggiId`**: `req.params.id` è sempre testo; `/api/corsi/abc` risponde 400 invece di arrivare al database.
-- **Statistiche** (`statisticheRepository.academy`):
-  - `to_char(data_assegnazione, 'YYYY-MM')` trasforma la data nel mese;
-  - `count(*) FILTER (WHERE stato = 'Completato')` conta solo le completate;
+- **`parseId`**: `req.params.id` è sempre testo; `/api/courses/abc` risponde 400 invece di arrivare al database.
+- **Statistiche** (`routes/statistics.js`):
+  - `to_char(assigned_date, 'YYYY-MM')` trasforma la data nel mese;
+  - `count(*) FILTER (WHERE status = 'Completato')` conta solo le completate;
   - `round(... * 100.0 / count(*), 2)` calcola la percentuale; il `100.0` evita la divisione tra interi;
-  - `WHERE stato <> 'Annullato'` esclude le annullate;
-  - gli alias tra virgolette (`"numeroAssegnazioni"`) tengono le maiuscole, come nella risposta d'esempio della traccia.
-- **`pg.types.setTypeParser(1082, ...)`** in `db.js`:
+  - `WHERE status <> 'Annullato'` esclude le annullate;
+  - gli alias tra virgolette (`"assignmentCount"`) tengono le maiuscole, come nella risposta d'esempio della traccia.
+- **`pg.types.setTypeParser(1082, ...)`** in `config.js`:
   - senza questa riga una `DATE` diventa un oggetto `Date` di JavaScript a mezzanotte;
   - per il fuso orario il JSON potrebbe mostrare il giorno prima;
   - così invece resta il testo `"2026-09-30"`.
@@ -367,30 +395,30 @@ I dati di prova (`db/seed.sql`):
   - nelle pagine con i filtri tramite API, le dipendenze sono i filtri: cambiare un filtro ricarica l'elenco;
   - la funzione `async` si scrive _dentro_ l'effetto e si chiama subito, perché l'effetto stesso non può essere `async`.
 - **Input controllati**:
-  - `value={titolo}` più `onChange={(e) => setTitolo(e.target.value)}`;
+  - `value={title}` più `onChange={(e) => setTitle(e.target.value)}`;
   - per le caselle di spunta si usano `checked` ed `e.target.checked`.
 - **Due modi di filtrare**:
-  - **in memoria** (`MieiCorsi.jsx`): si caricano tutte le assegnazioni del dipendente una volta e si filtrano con `.filter(...)`. Va bene perché sono poche, e il riepilogo va contato su tutte, non solo su quelle filtrate.
-  - **tramite API** (`Corsi.jsx`, `Assegnazioni.jsx`, `Statistiche.jsx`): si costruisce l'URL con i filtri scelti (es. `/assegnazioni-corsi?stato=Scaduto&corsoId=3`) e il database filtra.
+  - **in memoria** (`MyCourses.jsx`): si caricano tutte le assegnazioni del dipendente una volta e si filtrano con `.filter(...)`. Va bene perché sono poche, e il riepilogo va contato su tutte, non solo su quelle filtrate.
+  - **tramite API** (`Courses.jsx`, `Assignments.jsx`, `Statistics.jsx`): si costruisce l'URL con i filtri scelti (es. `/course-assignments?status=Scaduto&courseId=3`) e il database filtra.
   - `encodeURIComponent("In corso")` diventa `In%20corso`: lo spazio non può stare in un URL.
 - **`.map` e `key`**: ogni riga di una tabella ha un `key` unico (l'id), che serve a React per riconoscerla.
 - **Visualizzazione condizionale**:
-  - `{errore && <p role="alert">{errore}</p>}` mostra il messaggio solo se c'è;
-  - `lista.length === 0` invece di `!lista.length` evita che React scriva "0" sulla pagina.
+  - `{error && <p role="alert">{error}</p>}` mostra il messaggio solo se c'è;
+  - `courses.length === 0` invece di `!courses.length` evita che React scriva "0" sulla pagina.
 - **Aggiornare l'elenco senza ricaricarlo**:
-  - dopo "Disattiva": `corsi.map(...)` con `{ ...corso, attivo: false }`, cioè una copia del corso con un campo cambiato;
-  - dopo "Elimina": `corsi.filter(...)` tiene tutti tranne quello eliminato.
+  - dopo "Disattiva": `courses.map(...)` con `{ ...course, active: false }`, cioè una copia del corso con un campo cambiato;
+  - dopo "Elimina": `courses.filter(...)` tiene tutti tranne quello eliminato.
 - **React Router**:
   - `Link` e `NavLink` per i link; `NavLink` evidenzia la pagina corrente;
   - `useNavigate` per cambiare pagina dal codice;
   - `useParams` per leggere `:id` dall'URL.
-- **`FormCorso.jsx` per creare e modificare**: se nell'URL c'è un `id`, carica il corso, riempie i campi e al salvataggio fa `PUT`; altrimenti fa `POST`.
-- **Token e ruolo in `localStorage`**: li salva il login e li toglie "Esci". Il ruolo serve solo al menu e a `SoloRuolo`.
-- **`SoloRuolo.jsx`**:
+- **`CourseForm.jsx` per creare e modificare**: se nell'URL c'è un `id`, carica il corso, riempie i campi e al salvataggio fa `PUT`; altrimenti fa `POST`.
+- **Token e ruolo in `localStorage`**: li salva il login e li toglie "Esci". Il ruolo serve solo al menu e a `RequireRole`.
+- **`RequireRole.jsx`**:
   - senza token rimanda al login;
   - con il ruolo sbagliato mostra un messaggio;
   - **è solo una comodità**: il ruolo in `localStorage` si può cambiare a mano dal browser, ma il backend risponde comunque 403, perché il ruolo vero è nel token firmato.
-- **Validazione del browser**: `required`, `min="1"`, `min={dataAssegnazione}` sulla scadenza. Aiutano l'utente, ma il controllo che conta è nel backend.
+- **Validazione del browser**: `required`, `min="1"`, `min={assignedDate}` sulla scadenza. Aiutano l'utente, ma il controllo che conta è nel backend.
 - **Proxy di Vite**: il frontend chiama `/api/...` sulla sua stessa porta (5173) e Vite gira la richiesta all'API (3000). Così non serve configurare CORS.
 
 ---
@@ -399,8 +427,8 @@ I dati di prova (`db/seed.sql`):
 
 **Dove controlli che un dipendente veda solo le sue assegnazioni?**
 
-- Nell'elenco: in `assegnazioniService.elenco`. Se l'utente è Dipendente, `dipendenteId` è preso dal token (`utente.id`) e il parametro dell'URL viene ignorato.
-- Nel dettaglio e in "completa": in `trovaConControllo`, che risponde 404 se l'assegnazione è di un altro.
+- Nell'elenco: in `routes/assignments.js`, `router.get("/")`. Se l'utente è Dipendente, `employeeId` è preso dal token (`req.user.id`) e il parametro dell'URL viene ignorato.
+- Nel dettaglio e in "completa": in `findAllowed`, che risponde 404 se l'assegnazione è di un altro.
 
 **Perché 404 e non 403 per l'assegnazione di un altro?**
 
@@ -409,45 +437,45 @@ I dati di prova (`db/seed.sql`):
 
 **Come impedisci di eliminare un corso con assegnazioni?**
 
-- La chiave esterna `assegnazioni_corsi.corso_id` non ha `ON DELETE`: Postgres rifiuta il `DELETE` con il codice 23503.
-- `corsiService.elimina` intercetta quel codice e risponde 409 con il messaggio "puoi solo disattivarlo".
+- La chiave esterna `course_assignments.course_id` non ha `ON DELETE`: Postgres rifiuta il `DELETE` con il codice 23503.
+- La rotta DELETE di `routes/courses.js` intercetta quel codice e risponde 409 con il messaggio "puoi solo disattivarlo".
 
 **E se il corso non ha assegnazioni ma non esiste?** `rowCount` è 0, quindi 404.
 
-**Dove controlli che non si assegni un corso non attivo?** In `assegnazioniService.crea`: si legge il corso con `corsiRepository.trovaPerId`; se `!corso.attivo` risponde 409. In più il form mostra solo i corsi attivi (`/corsi?attivo=true`).
+**Dove controlli che non si assegni un corso non attivo?** Nella rotta POST di `routes/assignments.js`: si legge il corso con `SELECT active FROM courses WHERE course_id = $1`; se non è attivo risponde 409. In più il form mostra solo i corsi attivi (`/courses?active=true`).
 
 **Come funziona lo stato Scaduto?**
 
-- Non è salvato: lo calcola la vista `vista_assegnazioni`. È `In corso` con la scadenza passata.
+- Non è salvato: lo calcola la vista `assignments_view`. È `In corso` con la scadenza passata.
 - Così non serve un processo che ogni giorno aggiorni le righe, e il dato è sempre giusto.
 - Un'assegnazione scaduta si può ancora completare o annullare, perché nel database è ancora `In corso`.
 
-**Perché `UPDATE ... AND stato = 'In corso'` invece di leggere lo stato e poi aggiornare?**
+**Perché `UPDATE ... AND status = 'In corso'` invece di leggere lo stato e poi aggiornare?**
 
 - Controllo e modifica avvengono in una sola istruzione: due richieste quasi contemporanee non possono completare due volte la stessa assegnazione.
 - `rowCount === 0` dice che non era più In corso: 409.
 
 **Dove sono i permessi per ruolo?** Nelle routes:
 
-- `router.use(autentica, soloReferenti)` in `corsiRoutes.js`;
-- `soloDipendenti` su `/completa`, `soloReferenti` su POST e `/annulla` in `assegnazioniRoutes.js`.
+- `router.use(authenticate, onlyManagers)` in `courses.js`;
+- `onlyEmployees` su `/complete`, `onlyManagers` su POST e `/cancel` in `assignments.js`.
 
-`richiediRuolo(ruolo)` in `autenticazione.js` crea il middleware che confronta `req.utente.ruolo`.
+`requireRole(role)` in `middlewares.js` crea il middleware che confronta `req.user.role`.
 
-**Da dove viene `req.utente`?** Da `autentica`: verifica il token JWT e mette in `req.utente` l'id (`sub`) e il ruolo contenuti nel token.
+**Da dove viene `req.user`?** Da `authenticate`: verifica il token JWT e mette in `req.user` l'id (`sub`) e il ruolo contenuti nel token.
 
 **Il ruolo scelto alla registrazione va bene?**
 
 - Per la prova sì: la griglia lo accetta.
 - In un'app reale no: chiunque potrebbe registrarsi come referente e vedere tutto. I referenti li creerebbe un amministratore, oppure si registrerebbero tutti come Dipendente e un amministratore cambierebbe il ruolo.
 
-**Basta nascondere i link nel menu?** No. Menu e `SoloRuolo` sono solo comodità; la sicurezza vera sono i 401/403 del backend, controllati su ogni API.
+**Basta nascondere i link nel menu?** No. Menu e `RequireRole` sono solo comodità; la sicurezza vera sono i 401/403 del backend, controllati su ogni API.
 
-**Come eviti la SQL injection?** Con le query parametrizzate (`$1`): i valori non entrano mai nel testo della query. Le uniche parti inserite con `${...}` sono costanti scritte da noi (`COLONNE`, `SELECT_CORSI`).
+**Come eviti la SQL injection?** Con le query parametrizzate (`$1`): i valori non entrano mai nel testo della query. Le uniche parti inserite con `${...}` sono costanti scritte da noi (`COLUMNS`, `SELECT_COURSES`).
 
 **Come sono salvate le password?** Come hash bcrypt (costo 12) in `password_hash`. Nessuna risposta e nessun log contiene la password o l'hash: le query selezionano `password_hash` solo al login.
 
-**Dove sono le validazioni del corso?** In `corsiService.leggiDatiCorso`: titolo non vuoto, categoria intera, durata intera > 0. Se la categoria non esiste, l'errore 23503 diventa 400. I `CHECK` del database fanno da rete.
+**Dove sono le validazioni del corso?** In `routes/courses.js`, funzione `parseCourse`: titolo non vuoto, categoria intera, durata intera > 0. Se la categoria non esiste, l'errore 23503 diventa 400. I `CHECK` del database fanno da rete.
 
 **Come si calcola la percentuale delle statistiche?**
 
@@ -458,18 +486,18 @@ I dati di prova (`db/seed.sql`):
 
 **Cosa succede se il token scade?**
 
-- `autentica` risponde 401.
-- La Home, alla risposta 401 di `/utenti/me`, cancella token e ruolo e rimanda al login.
+- `authenticate` risponde 401.
+- La Home, alla risposta 401 di `/users/me`, cancella token e ruolo e rimanda al login.
 - Nelle altre pagine compare il messaggio "Token non valido o scaduto".
 
 **Dove si vede la gestione degli errori nel frontend?**
 
-- `api.js` (`leggiRisposta`): se la risposta non è `ok`, lancia un `Error` con il messaggio del server e il codice in `errore.stato`.
+- `api.js` (`readResponse`): se la risposta non è `ok`, lancia un `Error` con il messaggio del server e il codice in `error.status`.
 - Le pagine lo prendono nel `catch` e lo mostrano in `<p role="alert">`.
 
-**Perché `return await` in `corsiService.crea`?** Senza `await`, l'errore del database arriverebbe dopo l'uscita dal `try` e il `catch` non lo prenderebbe.
+**Perché in `courses.js` la query sta dentro un `try`?** Per prendere l'errore del database (codice 23503) e trasformarlo in un messaggio chiaro: 400 "Categoria non esistente" nel salvataggio, 409 nell'eliminazione. Serve l'`await` dentro il `try`: senza, l'errore arriverebbe dopo l'uscita dal `try` e il `catch` non lo prenderebbe.
 
-**Perché le date sono testo?** Per `setTypeParser(1082)` in `db.js`, così non slittano col fuso orario. Due date `AAAA-MM-GG` si confrontano anche come testo: `"2026-10-01" < "2026-10-15"`.
+**Perché le date sono testo?** Per `setTypeParser(1082)` in `config.js`, così non slittano col fuso orario. Due date `AAAA-MM-GG` si confrontano anche come testo: `"2026-10-01" < "2026-10-15"`.
 
 ---
 
@@ -477,7 +505,7 @@ I dati di prova (`db/seed.sql`):
 
 È la stessa prova che fa il professore: la griglia vale 90 punti su 159. I numeri sono quelli del seed, con la data di oggi 9/12/2026.
 
-1. **Registrazione** (`/registrazione`):
+1. **Registrazione** (`/register`):
    - creare un utente: compare il messaggio e si va al login;
    - riprovare con la stessa email: "Email già registrata";
    - password corta: errore.
@@ -515,26 +543,25 @@ Poi rimettere a posto i dati (sezione 12).
 | ----------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Deploy                                          | 3 punti (infrastruttura)                        | Database su Neon (eseguire `schema.sql` e `seed.sql`), servizio web su Render con Name `app-matteo-padesi-academy` |
 | Modifica di un'assegnazione (`PUT /:id`)        | la traccia la cita; la griglia valuta "annulla" | vedi sotto                                                                                                         |
-| Eliminazione di un'assegnazione (`DELETE /:id`) | extra                                           | come `corsiService.elimina`, con `DELETE ... WHERE assegnazione_id = $1 AND stato <> 'Completato'`                 |
-| Filtro "scadenza entro" per il dipendente       | la traccia cita il filtro per scadenza          | un campo data in `MieiCorsi.jsx` e nel filtro `assegnazione.data_scadenza <= filtroScadenza`                       |
+| Eliminazione di un'assegnazione (`DELETE /:id`) | extra                                           | come la rotta DELETE di `courses.js`, con `DELETE ... WHERE assignment_id = $1 AND status <> 'Completato'`         |
+| Filtro "scadenza entro" per il dipendente       | la traccia cita il filtro per scadenza          | un campo data in `MyCourses.jsx` e nel filtro `assignment.due_date <= dueFilter`                                   |
 | Grafico nelle statistiche                       | opzionale                                       | barre fatte con dei `div` larghi quanto la percentuale                                                             |
 | Date nel formato italiano                       | qualità dell'interfaccia                        | una funzione che trasforma `"2026-09-30"` in `"30/09/2026"`                                                        |
 
 **Modifica di un'assegnazione, i passi:**
 
-1. In `assegnazioniRoutes.js`: `router.put("/:id", soloReferenti, assegnazioniController.modifica);`.
-2. Nel controller: `res.json(await assegnazioniService.modifica(req.utente, req.params.id, req.body ?? {}))`.
-3. Nel service:
-   - `trovaConControllo` (404);
-   - le stesse validazioni di `crea`: date, corso attivo, destinatario Dipendente;
-   - poi il repository; se `rowCount === 0`, risponde 409.
-4. Nel repository:
-   ```sql
-   UPDATE assegnazioni_corsi
-   SET corso_id = $2, dipendente_id = $3, data_assegnazione = $4, data_scadenza = $5
-   WHERE assegnazione_id = $1 AND stato = 'In corso'
-   ```
-5. Nel frontend: un form come `NuovaAssegnazione.jsx`, riempito con i dati attuali (come fa `FormCorso.jsx` in modifica), e un link "Modifica" nelle righe In corso di `Assegnazioni.jsx`.
+1. In `routes/assignments.js`, nella sezione del referente: `router.put("/:id", onlyManagers, async (req, res) => { ... })`.
+2. Dentro la rotta:
+   - `findAllowed` (404);
+   - le stesse validazioni della rotta POST: date, corso attivo, destinatario Dipendente. Conviene spostarle in una funzione comune in cima al file, come `parseCourse` in `courses.js`;
+   - la query:
+     ```sql
+     UPDATE course_assignments
+     SET course_id = $2, employee_id = $3, assigned_date = $4, due_date = $5
+     WHERE assignment_id = $1 AND status = 'In corso'
+     ```
+   - se `rowCount === 0`, risponde 409; altrimenti `res.json(await getAssignment(id))`.
+3. Nel frontend: un form come `NewAssignment.jsx`, riempito con i dati attuali (come fa `CourseForm.jsx` in modifica), e un link "Modifica" nelle righe In corso di `Assignments.jsx`.
 
 **Deploy, in sintesi:** `server.js` è già pronto a servire anche il frontend compilato (`web/dist`).
 
@@ -550,11 +577,11 @@ Dopo le prove, dal Query Tool di pgAdmin (http://localhost:5050):
 
 ```sql
 -- l'utente registrato da mock.http
-DELETE FROM utenti WHERE email = 'prova.test@azienda.example';
+DELETE FROM users WHERE email = 'prova.test@azienda.example';
 -- un'assegnazione completata per prova (es. la 5 di mario)
-UPDATE assegnazioni_corsi SET stato = 'In corso', data_completamento = NULL WHERE assegnazione_id = 5;
+UPDATE course_assignments SET status = 'In corso', completed_date = NULL WHERE assignment_id = 5;
 -- le assegnazioni di prova a elena
-DELETE FROM assegnazioni_corsi WHERE dipendente_id = 8;
+DELETE FROM course_assignments WHERE employee_id = 8;
 ```
 
 Oppure si riparte da zero, cancellando anche i dati e ricaricando schema e seed:

@@ -3,38 +3,51 @@
 Tutte le API richiedono il token (`Authorization: Bearer ...`) tranne register e login.
 Le prove di tutte le API sono in `api/mock/mock.http`.
 
-La colonna "Dove nel backend" indica la funzione del **service** che contiene le regole (in `api/src/services/`).
-Ogni richiesta passa da: `routes` (URL e permessi) → `controllers` (legge la richiesta) → `services` (regole) → `repositories` (query).
+La colonna "Dove nel backend" indica il file di `api/src/routes/` che contiene la rotta.
+Ogni rotta ha tutto in un posto: permessi (`authenticate`, `onlyManagers`, `onlyEmployees`), controlli, query e risposta.
 
-| Metodo | URL                                  | Che cosa fa                                                                                                                       | Chi può                                                              | Successo | Dove nel backend                |
-| ------ | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------- | ------------------------------- |
-| POST   | /api/utenti/register                 | Registra un nuovo utente con il ruolo scelto (Dipendente o Referente)                                                             | Tutti, senza token                                                   | 201      | `utentiService.registra`        |
-| POST   | /api/utenti/login                    | Controlla email e password e restituisce il token                                                                                 | Tutti, senza token                                                   | 200      | `utentiService.login`           |
-| GET    | /api/utenti/me                       | Dati dell'utente collegato                                                                                                        | Dipendente e Referente                                               | 200      | `utentiService.profilo`         |
-| GET    | /api/utenti/dipendenti               | Elenco dei dipendenti (per assegnare corsi e per i filtri)                                                                        | Referente                                                            | 200      | `utentiService.dipendenti`      |
-| GET    | /api/categorie                       | Tutte le categorie (per i filtri e per il form del corso)                                                                         | Dipendente e Referente                                               | 200      | `categorieService.elenco`       |
-| GET    | /api/corsi                           | Catalogo dei corsi, con filtri opzionali `?categoriaId=1&attivo=true`                                                             | Referente                                                            | 200      | `corsiService.elenco`           |
-| GET    | /api/corsi/:id                       | Un corso                                                                                                                          | Referente                                                            | 200      | `corsiService.dettaglio`        |
-| POST   | /api/corsi                           | Crea un corso                                                                                                                     | Referente                                                            | 201      | `corsiService.crea`             |
-| PUT    | /api/corsi/:id                       | Modifica un corso (anche riattivarlo con `attivo: true`)                                                                          | Referente                                                            | 200      | `corsiService.modifica`         |
-| PUT    | /api/corsi/:id/disattiva             | Disattiva un corso: resta nel catalogo ma non si può più assegnare                                                                | Referente                                                            | 200      | `corsiService.disattiva`        |
-| DELETE | /api/corsi/:id                       | Elimina un corso, solo se non ha assegnazioni                                                                                     | Referente                                                            | 204      | `corsiService.elimina`          |
-| GET    | /api/assegnazioni-corsi              | Elenco delle assegnazioni, con filtri opzionali `?stato=Scaduto&categoriaId=1&corsoId=2&dipendenteId=3`                           | Dipendente (solo le sue, `dipendenteId` ignorato), Referente (tutte) | 200      | `assegnazioniService.elenco`    |
-| GET    | /api/assegnazioni-corsi/:id          | Un'assegnazione con i dati del corso                                                                                              | Dipendente (solo le sue), Referente (tutte)                          | 200      | `assegnazioniService.dettaglio` |
-| POST   | /api/assegnazioni-corsi              | Assegna un corso attivo a un dipendente                                                                                           | Referente                                                            | 201      | `assegnazioniService.crea`      |
-| PUT    | /api/assegnazioni-corsi/:id/completa | Segna il corso come completato (data di completamento = oggi), anche se è scaduto                                                 | Dipendente (solo le sue)                                             | 200      | `assegnazioniService.completa`  |
-| PUT    | /api/assegnazioni-corsi/:id/annulla  | Annulla un'assegnazione In corso o Scaduta (resta nello storico con stato Annullato)                                              | Referente                                                            | 200      | `assegnazioniService.annulla`   |
-| GET    | /api/statistiche/academy             | Assegnazioni, completamenti e percentuale per mese e categoria, con filtri opzionali `?mese=2026-10&categoriaId=1&dipendenteId=3` | Referente                                                            | 200      | `statisticheService.academy`    |
+| Metodo | URL                                  | Che cosa fa                                                                                                                     | Chi può                                                            | Successo | Dove nel backend        |
+| ------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | -------- | ----------------------- |
+| POST   | /api/users/register                  | Registra un nuovo utente con il ruolo scelto (Dipendente o Referente)                                                           | Tutti, senza token                                                 | 201      | `routes/users.js`       |
+| POST   | /api/users/login                     | Controlla email e password e restituisce il token                                                                               | Tutti, senza token                                                 | 200      | `routes/users.js`       |
+| GET    | /api/users/me                        | Dati dell'utente collegato                                                                                                      | Dipendente e Referente                                             | 200      | `routes/users.js`       |
+| GET    | /api/users/employees                 | Elenco dei dipendenti (per assegnare corsi e per i filtri)                                                                      | Referente                                                          | 200      | `routes/users.js`       |
+| GET    | /api/categories                      | Tutte le categorie (per i filtri e per il form del corso)                                                                       | Dipendente e Referente                                             | 200      | `routes/categories.js`  |
+| GET    | /api/courses                         | Catalogo dei corsi, con filtri opzionali `?categoryId=1&active=true`                                                            | Referente                                                          | 200      | `routes/courses.js`     |
+| GET    | /api/courses/:id                     | Un corso                                                                                                                        | Referente                                                          | 200      | `routes/courses.js`     |
+| POST   | /api/courses                         | Crea un corso                                                                                                                   | Referente                                                          | 201      | `routes/courses.js`     |
+| PUT    | /api/courses/:id                     | Modifica un corso (anche riattivarlo con `active: true`)                                                                        | Referente                                                          | 200      | `routes/courses.js`     |
+| PUT    | /api/courses/:id/deactivate          | Disattiva un corso: resta nel catalogo ma non si può più assegnare                                                              | Referente                                                          | 200      | `routes/courses.js`     |
+| DELETE | /api/courses/:id                     | Elimina un corso, solo se non ha assegnazioni                                                                                   | Referente                                                          | 204      | `routes/courses.js`     |
+| GET    | /api/course-assignments              | Elenco delle assegnazioni, con filtri opzionali `?status=Scaduto&categoryId=1&courseId=2&employeeId=3`                          | Dipendente (solo le sue, `employeeId` ignorato), Referente (tutte) | 200      | `routes/assignments.js` |
+| GET    | /api/course-assignments/:id          | Un'assegnazione con i dati del corso                                                                                            | Dipendente (solo le sue), Referente (tutte)                        | 200      | `routes/assignments.js` |
+| POST   | /api/course-assignments              | Assegna un corso attivo a un dipendente                                                                                         | Referente                                                          | 201      | `routes/assignments.js` |
+| PUT    | /api/course-assignments/:id/complete | Segna il corso come completato (data di completamento = oggi), anche se è scaduto                                               | Dipendente (solo le sue)                                           | 200      | `routes/assignments.js` |
+| PUT    | /api/course-assignments/:id/cancel   | Annulla un'assegnazione In corso o Scaduta (resta nello storico con stato Annullato)                                            | Referente                                                          | 200      | `routes/assignments.js` |
+| GET    | /api/statistics/academy              | Assegnazioni, completamenti e percentuale per mese e categoria, con filtri opzionali `?month=2026-10&categoryId=1&employeeId=3` | Referente                                                          | 200      | `routes/statistics.js`  |
 
 **Non implementati** (previsti dalla traccia come esempio, ma non valutati dalla griglia):
 
-- `PUT /api/assegnazioni-corsi/:id`: modificare corso, dipendente e date di un'assegnazione ancora In corso.
-- `DELETE /api/assegnazioni-corsi/:id`: eliminare un'assegnazione creata per errore (non se Completato).
-- il filtro `scadenzaEntro=AAAA-MM-GG`: l'elenco è solo ordinato per scadenza.
+- `PUT /api/course-assignments/:id`: modificare corso, dipendente e date di un'assegnazione ancora In corso.
+- `DELETE /api/course-assignments/:id`: eliminare un'assegnazione creata per errore (non se Completato).
+- il filtro "scadenza entro" (`dueBefore=AAAA-MM-GG`): l'elenco è solo ordinato per scadenza.
+
+## Corrispondenza con i nomi della traccia
+
+Nel codice i nomi sono in inglese; l'app (testi, messaggi, stati e ruoli) resta in italiano.
+
+| Nella traccia                                                                                | Nel codice                                                                             |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `/api/corsi`, `/api/assegnazioni-corsi`, `/api/statistiche/academy`                          | `/api/courses`, `/api/course-assignments`, `/api/statistics/academy`                   |
+| `/disattiva`, `/completa`, `/annulla`                                                        | `/deactivate`, `/complete`, `/cancel`                                                  |
+| filtri `categoria`, `corso`, `dipendente`, `stato`, `mese`                                   | `categoryId`, `courseId`, `employeeId`, `status`, `month`                              |
+| `mese`, `categoria`, `numeroAssegnazioni`, `numeroCompletamenti`, `percentualeCompletamento` | `month`, `category`, `assignmentCount`, `completedCount`, `completionRate`             |
+| Utente, Categoria, Corso, Assegnazione (tabelle)                                             | `users`, `categories`, `courses`, `course_assignments`                                 |
+| Referente / Dipendente (nel codice dei permessi)                                             | `onlyManagers` / `onlyEmployees` (i valori salvati restano `Referente` e `Dipendente`) |
 
 ## Errori principali
 
-Tutti gli errori rispondono con un JSON `{ "errore": "messaggio" }`, che il frontend mostra all'utente.
+Tutti gli errori rispondono con un JSON `{ "error": "messaggio" }`, che il frontend mostra all'utente.
 
 | Codice | Quando                                                                                                                                                      |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -47,6 +60,6 @@ Tutti gli errori rispondono con un JSON `{ "errore": "messaggio" }`, che il fron
 ## Regole sugli stati
 
 - Nel database si salvano solo `In corso`, `Completato`, `Annullato`.
-- `Scaduto` si calcola in lettura (vista `vista_assegnazioni` in `db/schema.sql`): stato `In corso` e `data_scadenza < oggi`.
-- Le statistiche raggruppano per **mese della data di assegnazione** e non contano le assegnazioni annullate.
+- `Scaduto` si calcola in lettura (vista `assignments_view` in `db/schema.sql`): stato `In corso` e `due_date < oggi`.
+- Le statistiche raggruppano per **mese della data di assegnazione** (`assigned_date`) e non contano le assegnazioni annullate.
 - Percentuale di completamento = completamenti / assegnazioni × 100, arrotondata a 2 decimali.
