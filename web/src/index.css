@@ -310,6 +310,38 @@ td:last-child a:hover {
   color: #6b7280;
 }
 
+/* ===== Grafico delle statistiche =====
+   Ogni riga ha 3 colonne: nome (mese e categoria), barra, percentuale. */
+
+.chart {
+  margin: 16px 0 24px;
+}
+
+.chart h2 {
+  font-size: 18px;
+}
+
+.chart-row {
+  display: grid;
+  grid-template-columns: 240px 1fr 64px;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+/* Il binario grigio chiaro = 100%; la barra blu ci sta dentro */
+.chart-track {
+  height: 16px;
+  background-color: #f3f4f6;
+  border-radius: 4px;
+}
+
+.chart-bar {
+  height: 100%;
+  background-color: #1d4ed8;
+  border-radius: 0 4px 4px 0;
+}
+
 /* ===== Schermi piccoli (telefono) ===== */
 
 @media (max-width: 600px) {
@@ -324,6 +356,12 @@ td:last-child a:hover {
   /* I filtri tornano uno sotto l'altro */
   .filters {
     display: block;
+  }
+
+  /* Nel grafico la colonna del nome si stringe */
+  .chart-row {
+    grid-template-columns: 110px 1fr 56px;
+    font-size: 14px;
   }
 
   th,

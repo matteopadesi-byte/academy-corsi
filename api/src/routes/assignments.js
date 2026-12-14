@@ -5,7 +5,7 @@ import { HttpError, isValidText, parseFilterId, parseId } from "../utils.js";
 
 // Rotte di /api/course-assignments: tutte richiedono il login.
 // Elenco e dettaglio per entrambi i ruoli, completa per il dipendente,
-// assegna e annulla per il referente.
+// assegna, modifica, annulla ed elimina per il referente.
 const router = Router();
 router.use(authenticate);
 
@@ -37,6 +37,55 @@ async function findAllowed(user, idText) {
     throw new HttpError(404, "Assegnazione non trovata");
   }
   return assignment;
+}
+
+// Controlli comuni ad "assegna" (POST) e "modifica" (PUT).
+// Restituisce i valori pronti per la query: [courseId, employeeId, assignedDate, dueDate].
+// currentCourseId: in modifica, il corso attuale si può tenere anche se ora non è attivo.
+async function parseAssignment(data, currentCourseId = null) {
+  const courseId = Number(data.courseId);
+  if (!Number.isInteger(courseId) || courseId < 1) {
+    throw new HttpError(400, "Il corso è obbligatorio");
+  }
+  const employeeId = Number(data.employeeId);
+  if (!Number.isInteger(employeeId) || employeeId < 1) {
+    throw new HttpError(400, "Il dipendente è obbligatorio");
+  }
+  if (!isValidText(data.assignedDate) || !isValidText(data.dueDate)) {
+    throw new HttpError(
+      400,
+      "Data di assegnazione e scadenza sono obbligatorie",
+    );
+  }
+  // Le date "AAAA-MM-GG" si possono confrontare anche come testo.
+  if (data.dueDate < data.assignedDate) {
+    throw new HttpError(
+      400,
+      "La scadenza non può essere precedente alla data di assegnazione",
+    );
+  }
+
+  // Il corso deve esistere ed essere attivo (regola della traccia).
+  const course = await pool.query(
+    "SELECT active FROM courses WHERE course_id = $1",
+    [courseId],
+  );
+  if (course.rows.length === 0) {
+    throw new HttpError(400, "Corso non esistente");
+  }
+  if (!course.rows[0].active && courseId !== currentCourseId) {
+    throw new HttpError(409, "Il corso non è attivo: non si può assegnare");
+  }
+
+  // Chi riceve il corso deve essere un dipendente.
+  const user = await pool.query("SELECT role FROM users WHERE user_id = $1", [
+    employeeId,
+  ]);
+  if (user.rows[0]?.role !== "Dipendente") {
+    throw new HttpError(400, "Il corso si può assegnare solo a un dipendente");
+  }
+
+  return [courseId, employeeId, data.assignedDate, data.dueDate];
 }
 
 // ===== Elenco e dettaglio (dipendente: solo le sue; referente: tutte) =====
@@ -96,60 +145,37 @@ router.put("/:id/complete", onlyEmployees, async (req, res) => {
   res.json(await getAssignment(assignment.assignment_id));
 });
 
-// ===== Referente: assegna e annulla =====
+// ===== Referente: assegna, modifica, annulla ed elimina =====
 
 router.post("/", onlyManagers, async (req, res) => {
-  const data = req.body ?? {};
-  const courseId = Number(data.courseId);
-  if (!Number.isInteger(courseId) || courseId < 1) {
-    throw new HttpError(400, "Il corso è obbligatorio");
-  }
-  const employeeId = Number(data.employeeId);
-  if (!Number.isInteger(employeeId) || employeeId < 1) {
-    throw new HttpError(400, "Il dipendente è obbligatorio");
-  }
-  if (!isValidText(data.assignedDate) || !isValidText(data.dueDate)) {
-    throw new HttpError(
-      400,
-      "Data di assegnazione e scadenza sono obbligatorie",
-    );
-  }
-  // Le date "AAAA-MM-GG" si possono confrontare anche come testo.
-  if (data.dueDate < data.assignedDate) {
-    throw new HttpError(
-      400,
-      "La scadenza non può essere precedente alla data di assegnazione",
-    );
-  }
-
-  // Il corso deve esistere ed essere attivo (regola della traccia).
-  const course = await pool.query(
-    "SELECT active FROM courses WHERE course_id = $1",
-    [courseId],
-  );
-  if (course.rows.length === 0) {
-    throw new HttpError(400, "Corso non esistente");
-  }
-  if (!course.rows[0].active) {
-    throw new HttpError(409, "Il corso non è attivo: non si può assegnare");
-  }
-
-  // Chi riceve il corso deve essere un dipendente.
-  const user = await pool.query("SELECT role FROM users WHERE user_id = $1", [
-    employeeId,
-  ]);
-  if (user.rows[0]?.role !== "Dipendente") {
-    throw new HttpError(400, "Il corso si può assegnare solo a un dipendente");
-  }
-
+  const values = await parseAssignment(req.body ?? {});
   // Lo stato non lo scrivo: il database mette 'In corso' (DEFAULT).
   const { rows } = await pool.query(
     `INSERT INTO course_assignments (course_id, employee_id, assigned_date, due_date)
      VALUES ($1, $2, $3, $4)
      RETURNING assignment_id`,
-    [courseId, employeeId, data.assignedDate, data.dueDate],
+    values,
   );
   res.status(201).json(await getAssignment(rows[0].assignment_id));
+});
+
+// Modifica corso, dipendente e date: solo se è ancora 'In corso' (anche se scaduta).
+router.put("/:id", onlyManagers, async (req, res) => {
+  const assignment = await findAllowed(req.user, req.params.id);
+  const values = await parseAssignment(req.body ?? {}, assignment.course_id);
+  const { rowCount } = await pool.query(
+    `UPDATE course_assignments
+     SET course_id = $1, employee_id = $2, assigned_date = $3, due_date = $4
+     WHERE assignment_id = $5 AND status = 'In corso'`,
+    [...values, assignment.assignment_id],
+  );
+  if (rowCount === 0) {
+    throw new HttpError(
+      409,
+      "Si può modificare solo un'assegnazione In corso o Scaduta",
+    );
+  }
+  res.json(await getAssignment(assignment.assignment_id));
 });
 
 // Annullare: l'assegnazione resta nello storico come Annullato.
@@ -168,6 +194,21 @@ router.put("/:id/cancel", onlyManagers, async (req, res) => {
     );
   }
   res.json(await getAssignment(assignment.assignment_id));
+});
+
+// Eliminare: per un'assegnazione creata per errore, sparisce davvero.
+// Una completata no: è lo storico della formazione del dipendente.
+router.delete("/:id", onlyManagers, async (req, res) => {
+  const assignment = await findAllowed(req.user, req.params.id);
+  const { rowCount } = await pool.query(
+    `DELETE FROM course_assignments
+     WHERE assignment_id = $1 AND status <> 'Completato'`,
+    [assignment.assignment_id],
+  );
+  if (rowCount === 0) {
+    throw new HttpError(409, "Un'assegnazione completata non si può eliminare");
+  }
+  res.status(204).end();
 });
 
 export default router;

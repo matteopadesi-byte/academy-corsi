@@ -68,32 +68,34 @@ academy-corsi/
 │           ├── users.js         register, login, me, dipendenti
 │           ├── categories.js      elenco delle categorie
 │           ├── courses.js          catalogo: elenco, crea, modifica, disattiva, elimina
-│           ├── assignments.js   elenco, dettaglio, completa, assegna, annulla
+│           ├── assignments.js   elenco, dettaglio, completa, assegna, modifica, annulla, elimina
 │           └── statistics.js    riepilogo per mese e categoria
 └── web/
     ├── vite.config.js        proxy: le chiamate /api vanno all'API su :3000
     └── src/
         ├── main.jsx, App.jsx elenco delle pagine (rotte)
         ├── api.js            apiGet, apiPost, apiPut, apiDelete (con il token)
+        ├── dates.js          formatDate: le date mostrate come GG/MM/AAAA
         ├── index.css         tutto lo stile
         └── components/       una pagina per file
 ```
 
 Le pagine del frontend:
 
-| URL                 | File                | Ruolo      | Cosa fa                                           |
-| ------------------- | ------------------- | ---------- | ------------------------------------------------- |
-| `/login`            | `Login.jsx`         | tutti      | accesso, salva token e ruolo                      |
-| `/register`         | `Register.jsx`      | tutti      | registrazione con scelta del ruolo                |
-| `/`                 | `Home.jsx`          | tutti      | dashboard: le sezioni del proprio ruolo           |
-| `/my-courses`       | `MyCourses.jsx`     | Dipendente | i miei corsi, riepilogo, filtri stato e categoria |
-| `/my-courses/:id`   | `CourseDetail.jsx`  | Dipendente | dettaglio e "Segna come completato"               |
-| `/courses`          | `Courses.jsx`       | Referente  | catalogo con filtri, disattiva, elimina           |
-| `/courses/new`      | `CourseForm.jsx`    | Referente  | crea un corso                                     |
-| `/courses/:id/edit` | `CourseForm.jsx`    | Referente  | modifica un corso (stesso form)                   |
-| `/assignments`      | `Assignments.jsx`   | Referente  | elenco con 4 filtri, annulla                      |
-| `/assignments/new`  | `NewAssignment.jsx` | Referente  | assegna un corso con scadenza                     |
-| `/statistics`       | `Statistics.jsx`    | Referente  | tabella per mese e categoria con filtri           |
+| URL                     | File                 | Ruolo      | Cosa fa                                                     |
+| ----------------------- | -------------------- | ---------- | ----------------------------------------------------------- |
+| `/login`                | `Login.jsx`          | tutti      | accesso, salva token e ruolo                                |
+| `/register`             | `Register.jsx`       | tutti      | registrazione con scelta del ruolo                          |
+| `/`                     | `Home.jsx`           | tutti      | dashboard: le sezioni del proprio ruolo                     |
+| `/my-courses`           | `MyCourses.jsx`      | Dipendente | i miei corsi, riepilogo, filtri stato, categoria e scadenza |
+| `/my-courses/:id`       | `CourseDetail.jsx`   | Dipendente | dettaglio e "Segna come completato"                         |
+| `/courses`              | `Courses.jsx`        | Referente  | catalogo con filtri, disattiva, elimina                     |
+| `/courses/new`          | `CourseForm.jsx`     | Referente  | crea un corso                                               |
+| `/courses/:id/edit`     | `CourseForm.jsx`     | Referente  | modifica un corso (stesso form)                             |
+| `/assignments`          | `Assignments.jsx`    | Referente  | elenco con 4 filtri, annulla                                |
+| `/assignments/new`      | `AssignmentForm.jsx` | Referente  | assegna un corso con scadenza                               |
+| `/assignments/:id/edit` | `AssignmentForm.jsx` | Referente  | modifica un'assegnazione (stesso form)                      |
+| `/statistics`           | `Statistics.jsx`     | Referente  | grafico a barre e tabella per mese e categoria, con filtri  |
 
 Componenti di servizio:
 
@@ -211,7 +213,7 @@ Il metodo: **una funzionalità completa alla volta** (query → rotta → prova 
   - `PUT /:id/cancel`: 409 se l'assegnazione non è In corso.
 - Pagine:
   - `Assignments.jsx`: 4 filtri tramite API, pulsante Annulla solo dove ha senso;
-  - `NewAssignment.jsx`: nel menu ci sono solo i corsi attivi; la data di assegnazione è oggi; la scadenza non può essere precedente.
+  - `NewAssignment.jsx` (dal passo 10 `AssignmentForm.jsx`): nel menu ci sono solo i corsi attivi; la data di assegnazione è oggi; la scadenza non può essere precedente.
 
 ### Passo 5 – Statistiche (9/12)
 
@@ -258,40 +260,94 @@ Il metodo: **una funzionalità completa alla volta** (query → rotta → prova 
 - La tabella "Corrispondenza con i nomi della traccia" in `docs/endpoint.md` collega i nomi della traccia (es. `/api/assegnazioni-corsi`) a quelli usati qui.
 - Dopo il cambio il database va ricreato (`docker compose down -v` e `docker compose up -d`) e nel browser bisogna uscire e rientrare: la chiave salvata in `localStorage` ora si chiama `role`.
 
+### Passo 9 – Filtro per scadenza e date in italiano (14/12)
+
+- **Filtro "Scadenza entro il"** in `MyCourses.jsx`:
+  - la traccia chiede per il dipendente i filtri per stato, categoria **e scadenza**;
+  - è un campo `type="date"` in più tra i filtri, che lavora in memoria come gli altri due (nessuna modifica al backend).
+- **Date in italiano**:
+  - nuovo file `web/src/dates.js` con la funzione `formatDate` (`"2026-09-30"` → `"30/09/2026"`, data mancante → `"-"`);
+  - usata in `MyCourses.jsx`, `CourseDetail.jsx` e `Assignments.jsx`, dove si mostrano le date.
+
+### Passo 10 – Modifica di un'assegnazione (14/12)
+
+- **Backend** (`routes/assignments.js`):
+  - i controlli della rotta POST sono stati spostati in una funzione comune, **`parseAssignment`** (corso e dipendente obbligatori, date, corso esistente e attivo, destinatario Dipendente), come `parseCourse` in `courses.js`;
+  - nuova rotta `PUT /:id` (solo referente): `findAllowed` (404), `parseAssignment`, poi
+    ```sql
+    UPDATE course_assignments
+    SET course_id = $1, employee_id = $2, assigned_date = $3, due_date = $4
+    WHERE assignment_id = $5 AND status = 'In corso'
+    ```
+    se `rowCount === 0` l'assegnazione è Completato o Annullato: **409**;
+  - in modifica si può **tenere** il corso attuale anche se nel frattempo è stato disattivato; scegliere un **altro** corso non attivo dà 409. Per questo `parseAssignment` riceve anche `currentCourseId`.
+- **Frontend**:
+  - `NewAssignment.jsx` è diventato **`AssignmentForm.jsx`**: un solo form per `/assignments/new` e `/assignments/:id/edit`, come `CourseForm.jsx`;
+  - in modifica carica l'assegnazione e riempie i campi; se il corso attuale non è più attivo lo aggiunge al menu con "(non attivo)";
+  - in `Assignments.jsx` il link "Modifica" compare accanto ad "Annulla", solo per le righe In corso o Scaduto.
+- Prove nuove in `mock.http` (Passo 4): modifica riuscita, corso non attivo (409), dipendente (403), assegnazione annullata (409).
+
+### Passo 11 – Eliminazione di un'assegnazione (14/12)
+
+- **Annullare o eliminare?**
+  - **Annulla** (`PUT /:id/cancel`): l'assegnazione era giusta ma non serve più; resta nello storico come Annullato.
+  - **Elimina** (`DELETE /:id`): l'assegnazione era sbagliata (dipendente o corso scelto per errore); sparisce davvero.
+- **Backend** (`routes/assignments.js`): rotta `DELETE /:id`, solo referente:
+  - `findAllowed` (404 se non esiste);
+  - `DELETE FROM course_assignments WHERE assignment_id = $1 AND status <> 'Completato'`;
+  - se `rowCount === 0` era Completato: **409** (un corso completato è lo storico della formazione del dipendente);
+  - risponde **204** (nessun contenuto), come l'eliminazione di un corso.
+- **Frontend** (`Assignments.jsx`):
+  - pulsante rosso "Elimina" su tutte le righe tranne quelle Completato, con la conferma `confirm(...)`;
+  - dopo l'eliminazione la riga si toglie con `assignments.filter(...)`, come in `Courses.jsx`;
+  - "Annulla" ora è un pulsante normale (blu), come "Disattiva" nel catalogo: il rosso resta solo per "Elimina".
+- Prove nuove in `mock.http` (Passo 4): dipendente (403), eliminazione (204), di nuovo (404), assegnazione completata (409).
+
+### Passo 12 – Grafico delle statistiche (14/12)
+
+- In `Statistics.jsx`, sopra la tabella, un **grafico a barre orizzontali** della percentuale di completamento: una barra per ogni riga (mese + categoria).
+- **Nessuna libreria**: ogni barra è un `div` con `style={{ width: Number(row.completionRate) + "%" }}`, dentro un `div` grigio (il "binario") che vale 100%.
+  - `Number(...)`: Postgres manda il risultato di `round(...)` come testo (`"75.00"`); `Number` lo trasforma in `75`.
+- Ogni riga è una griglia CSS di 3 colonne (classe `.chart-row` in `index.css`): nome, barra, percentuale scritta.
+- Tenendo il mouse su una riga compare "3 completati su 4 assegnati" (attributo `title`).
+- Un solo colore (il blu dell'app), perché c'è una sola misura: non serve una legenda. La tabella sotto resta, con i numeri precisi.
+- Il grafico segue i filtri da solo: usa le stesse `rows` della tabella.
+
 ---
 
 ## 5. Dove si trova cosa
 
 La griglia valuta 9 funzioni dall'interfaccia. Per ognuna, ecco dove guardare:
 
-| Funzione (griglia)                   | Pagina                                 | API                                                  | Regole nel backend (`api/src/routes/`)                                     |
-| ------------------------------------ | -------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------- |
-| Registrazione                        | `Register.jsx`                         | `POST /users/register`                               | `users.js`, rotta `/register` (validazioni, ruolo, hash, 409 email doppia) |
-| Login e dashboard per ruolo          | `Login.jsx`, `Home.jsx`, `Menu.jsx`    | `POST /users/login`, `GET /users/me`                 | `users.js`, rotte `/login` (bcrypt, token con id e ruolo) e `/me`          |
-| Assegnazioni del dipendente + filtri | `MyCourses.jsx`                        | `GET /course-assignments`                            | `assignments.js`, `router.get("/")` (id del dipendente preso dal token)    |
-| Completamento e riepilogo            | `CourseDetail.jsx`, `MyCourses.jsx`    | `GET /:id`, `PUT /:id/complete`                      | `assignments.js`: `findAllowed` (404), rotta `/:id/complete` (409)         |
-| Catalogo corsi                       | `Courses.jsx`, `CourseForm.jsx`        | `GET/POST/PUT /courses`                              | `courses.js`: `parseCourse` (validazioni), rotte POST e PUT                |
-| Disattiva ed elimina corso           | `Courses.jsx`                          | `PUT /courses/:id/deactivate`, `DELETE /courses/:id` | `courses.js`, rotta DELETE (errore 23503 → 409)                            |
-| Assegna e annulla                    | `NewAssignment.jsx`, `Assignments.jsx` | `POST /course-assignments`, `PUT /:id/cancel`        | `assignments.js`, rotte POST (date, corso attivo, dipendente) e `/cancel`  |
-| Elenco assegnazioni con filtri       | `Assignments.jsx`                      | `GET /course-assignments?...`                        | `assignments.js`, `router.get("/")` (filtri facoltativi nella query)       |
-| Statistiche con filtri               | `Statistics.jsx`                       | `GET /statistics/academy?...`                        | `statistics.js` (controllo del mese e query con `GROUP BY`)                |
+| Funzione (griglia)                   | Pagina                                  | API                                                                      | Regole nel backend (`api/src/routes/`)                                                                           |
+| ------------------------------------ | --------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Registrazione                        | `Register.jsx`                          | `POST /users/register`                                                   | `users.js`, rotta `/register` (validazioni, ruolo, hash, 409 email doppia)                                       |
+| Login e dashboard per ruolo          | `Login.jsx`, `Home.jsx`, `Menu.jsx`     | `POST /users/login`, `GET /users/me`                                     | `users.js`, rotte `/login` (bcrypt, token con id e ruolo) e `/me`                                                |
+| Assegnazioni del dipendente + filtri | `MyCourses.jsx`                         | `GET /course-assignments`                                                | `assignments.js`, `router.get("/")` (id del dipendente preso dal token)                                          |
+| Completamento e riepilogo            | `CourseDetail.jsx`, `MyCourses.jsx`     | `GET /:id`, `PUT /:id/complete`                                          | `assignments.js`: `findAllowed` (404), rotta `/:id/complete` (409)                                               |
+| Catalogo corsi                       | `Courses.jsx`, `CourseForm.jsx`         | `GET/POST/PUT /courses`                                                  | `courses.js`: `parseCourse` (validazioni), rotte POST e PUT                                                      |
+| Disattiva ed elimina corso           | `Courses.jsx`                           | `PUT /courses/:id/deactivate`, `DELETE /courses/:id`                     | `courses.js`, rotta DELETE (errore 23503 → 409)                                                                  |
+| Assegna, modifica, annulla, elimina  | `AssignmentForm.jsx`, `Assignments.jsx` | `POST /course-assignments`, `PUT /:id`, `PUT /:id/cancel`, `DELETE /:id` | `assignments.js`: `parseAssignment` (date, corso attivo, dipendente), rotte POST, PUT `/:id`, `/cancel` e DELETE |
+| Elenco assegnazioni con filtri       | `Assignments.jsx`                       | `GET /course-assignments?...`                                            | `assignments.js`, `router.get("/")` (filtri facoltativi nella query)                                             |
+| Statistiche con filtri               | `Statistics.jsx`                        | `GET /statistics/academy?...`                                            | `statistics.js` (controllo del mese e query con `GROUP BY`)                                                      |
 
 ### Dove sono controllate le regole della traccia
 
-| Regola                                                               | Dove                                                                                                | Risposta |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------- |
-| Senza login niente API (tranne register e login)                     | `authenticate` in `middlewares.js`, messo nei file di routes                                        | 401      |
-| Solo il referente gestisce corsi, assegna, annulla, vede statistiche | `onlyManagers` (in `courses.js` per tutto il file: `router.use(authenticate, onlyManagers)`)        | 403      |
-| Solo il dipendente completa                                          | `onlyEmployees` sulla rotta `/:id/complete` di `assignments.js`                                     | 403      |
-| Il dipendente vede solo le sue assegnazioni (elenco)                 | `assignments.js`, `router.get("/")`: `employeeId = req.user.id` se Dipendente                       | –        |
-| Il dipendente non apre quelle altrui (dettaglio, completa)           | `assignments.js`, funzione `findAllowed`                                                            | 404      |
-| Corso con assegnazioni non eliminabile                               | chiave esterna in `schema.sql` + rotta DELETE di `courses.js` (codice 23503)                        | 409      |
-| Corso non attivo non assegnabile                                     | `assignments.js`, rotta POST (`if (!course.rows[0].active)`)                                        | 409      |
-| Completare/annullare solo se In corso                                | `UPDATE ... AND status = 'In corso'` + `rowCount === 0`, nelle rotte `/complete` e `/cancel`        | 409      |
-| Scadenza non prima dell'assegnazione                                 | `assignments.js`, rotta POST + `CHECK` in `schema.sql`                                              | 400      |
-| Durata > 0, titolo e categoria obbligatori                           | `courses.js`, funzione `parseCourse` + `CHECK` in `schema.sql`                                      | 400      |
-| Email unica                                                          | `UNIQUE` in `schema.sql` + rotta `/register` di `users.js` (codice 23505)                           | 409      |
-| Password mai salvata in chiaro né restituita                         | `hashPassword` in `utils.js` (bcrypt); le query non selezionano mai `password_hash` tranne al login | –        |
+| Regola                                                                                  | Dove                                                                                                     | Risposta |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------- |
+| Senza login niente API (tranne register e login)                                        | `authenticate` in `middlewares.js`, messo nei file di routes                                             | 401      |
+| Solo il referente gestisce corsi, assegna, modifica, annulla, elimina, vede statistiche | `onlyManagers` (in `courses.js` per tutto il file: `router.use(authenticate, onlyManagers)`)             | 403      |
+| Solo il dipendente completa                                                             | `onlyEmployees` sulla rotta `/:id/complete` di `assignments.js`                                          | 403      |
+| Il dipendente vede solo le sue assegnazioni (elenco)                                    | `assignments.js`, `router.get("/")`: `employeeId = req.user.id` se Dipendente                            | –        |
+| Il dipendente non apre quelle altrui (dettaglio, completa)                              | `assignments.js`, funzione `findAllowed`                                                                 | 404      |
+| Corso con assegnazioni non eliminabile                                                  | chiave esterna in `schema.sql` + rotta DELETE di `courses.js` (codice 23503)                             | 409      |
+| Corso non attivo non assegnabile                                                        | `assignments.js`, funzione `parseAssignment` (`if (!course.rows[0].active ...)`), usata da POST e PUT    | 409      |
+| Completare/modificare/annullare solo se In corso                                        | `UPDATE ... AND status = 'In corso'` + `rowCount === 0`, nelle rotte `/complete`, PUT `/:id` e `/cancel` | 409      |
+| Assegnazione completata non eliminabile                                                 | `DELETE ... AND status <> 'Completato'` + `rowCount === 0`, rotta DELETE di `assignments.js`             | 409      |
+| Scadenza non prima dell'assegnazione                                                    | `assignments.js`, funzione `parseAssignment` + `CHECK` in `schema.sql`                                   | 400      |
+| Durata > 0, titolo e categoria obbligatori                                              | `courses.js`, funzione `parseCourse` + `CHECK` in `schema.sql`                                           | 400      |
+| Email unica                                                                             | `UNIQUE` in `schema.sql` + rotta `/register` di `users.js` (codice 23505)                                | 409      |
+| Password mai salvata in chiaro né restituita                                            | `hashPassword` in `utils.js` (bcrypt); le query non selezionano mai `password_hash` tranne al login      | –        |
 
 ---
 
@@ -402,6 +458,7 @@ I dati di prova (`db/seed.sql`):
   - **tramite API** (`Courses.jsx`, `Assignments.jsx`, `Statistics.jsx`): si costruisce l'URL con i filtri scelti (es. `/course-assignments?status=Scaduto&courseId=3`) e il database filtra.
   - `encodeURIComponent("In corso")` diventa `In%20corso`: lo spazio non può stare in un URL.
 - **`.map` e `key`**: ogni riga di una tabella ha un `key` unico (l'id), che serve a React per riconoscerla.
+- **Stile calcolato** (grafico in `Statistics.jsx`): `style={{ width: ... + "%" }}` è un oggetto JavaScript (doppie graffe: una per "qui c'è JavaScript", una per l'oggetto); così la larghezza della barra dipende dai dati.
 - **Visualizzazione condizionale**:
   - `{error && <p role="alert">{error}</p>}` mostra il messaggio solo se c'è;
   - `courses.length === 0` invece di `!courses.length` evita che React scriva "0" sulla pagina.
@@ -419,6 +476,11 @@ I dati di prova (`db/seed.sql`):
   - con il ruolo sbagliato mostra un messaggio;
   - **è solo una comodità**: il ruolo in `localStorage` si può cambiare a mano dal browser, ma il backend risponde comunque 403, perché il ruolo vero è nel token firmato.
 - **Validazione del browser**: `required`, `min="1"`, `min={assignedDate}` sulla scadenza. Aiutano l'utente, ma il controllo che conta è nel backend.
+- **Date in italiano** (`web/src/dates.js`, funzione `formatDate`):
+  - il backend manda le date come testo `"2026-09-30"`;
+  - `formatDate` le divide con `split("-")` e le rimette in ordine: `"30/09/2026"`; se la data manca restituisce `"-"`;
+  - si usa solo per **mostrare** le date: nei filtri e nei campi `type="date"` si continua a usare `AAAA-MM-GG`.
+- **Filtro "Scadenza entro il"** (`MyCourses.jsx`): `assignment.due_date > dueFilter` scarta i corsi che scadono dopo. Le date `AAAA-MM-GG` si confrontano bene anche come testo: `"2026-10-01" < "2026-10-15"`.
 - **Proxy di Vite**: il frontend chiama `/api/...` sulla sua stessa porta (5173) e Vite gira la richiesta all'API (3000). Così non serve configurare CORS.
 
 ---
@@ -442,7 +504,11 @@ I dati di prova (`db/seed.sql`):
 
 **E se il corso non ha assegnazioni ma non esiste?** `rowCount` è 0, quindi 404.
 
-**Dove controlli che non si assegni un corso non attivo?** Nella rotta POST di `routes/assignments.js`: si legge il corso con `SELECT active FROM courses WHERE course_id = $1`; se non è attivo risponde 409. In più il form mostra solo i corsi attivi (`/courses?active=true`).
+**Dove controlli che non si assegni un corso non attivo?** In `routes/assignments.js`, funzione `parseAssignment` (usata da POST e PUT): si legge il corso con `SELECT active FROM courses WHERE course_id = $1`; se non è attivo risponde 409. In più il form mostra solo i corsi attivi (`/courses?active=true`).
+
+**Perché in modifica si può tenere un corso non attivo?** Disattivare un corso vuol dire "non assegnarlo più a nessuno", non cancellare le assegnazioni già fatte. Se il referente sposta solo la scadenza, il corso resta quello di prima; il 409 scatta solo se sceglie un **altro** corso non attivo (`courseId !== currentCourseId`).
+
+**Che differenza c'è tra annullare ed eliminare un'assegnazione?** Annullare (`PUT /:id/cancel`) la lascia nello storico con stato Annullato: era giusta ma non serve più. Eliminare (`DELETE /:id`) la cancella davvero: era stata creata per errore. Una completata non si elimina (409), perché è la prova che il dipendente ha fatto il corso.
 
 **Come funziona lo stato Scaduto?**
 
@@ -515,7 +581,9 @@ I dati di prova (`db/seed.sql`):
    - password sbagliata: "Credenziali non valide".
 3. **I miei corsi** (mario):
    - 6 righe, con il riepilogo completati / da completare / scaduti;
-   - provare il filtro per stato (anche "Da completare") e per categoria.
+   - provare il filtro per stato (anche "Da completare") e per categoria;
+   - "Scadenza entro il" 31/12/2026: restano 4 corsi su 6;
+   - le date sono scritte come 30/09/2026.
 4. **Completamento**:
    - aprire un corso In corso e premere "Segna come completato": lo stato diventa Completato con la data di oggi, e il riepilogo cambia;
    - su un corso Completato o Annullato il pulsante non c'è.
@@ -527,11 +595,13 @@ I dati di prova (`db/seed.sql`):
    - "Disattiva" su un corso attivo: diventa Non attivo;
    - "Elimina" su "Gestione del tempo": messaggio 409 "ha delle assegnazioni...";
    - "Elimina" su "Public speaking": eliminato. Per riaverlo bisogna ripartire da zero con il database (sezione 12).
-7. **Assegna e annulla**:
+7. **Assegna, modifica, annulla ed elimina**:
    - "Nuova assegnazione": nel menu compaiono solo i corsi attivi; la scadenza non può essere prima dell'assegnazione; dopo il salvataggio la nuova riga è In corso;
-   - "Annulla" su quella riga: diventa Annullato e il pulsante sparisce.
+   - "Modifica" su quella riga: il form è già riempito; spostare la scadenza e salvare;
+   - "Annulla" su quella riga: diventa Annullato e il pulsante sparisce;
+   - "Elimina" sulla stessa riga: sparisce dall'elenco; sulle righe Completato il pulsante non c'è.
 8. **Filtri delle assegnazioni**: dipendente mario → 6 righe; stato Scaduto → 4 righe; poi provare corso e categoria.
-9. **Statistiche**: mese 2026-09, categoria Sicurezza → 4 assegnazioni, 3 completate, 75%; poi provare il filtro per dipendente.
+9. **Statistiche**: mese 2026-09, categoria Sicurezza → 4 assegnazioni, 3 completate, 75% (nel grafico la barra arriva a tre quarti); poi provare il filtro per dipendente.
 
 Poi rimettere a posto i dati (sezione 12).
 
@@ -539,29 +609,9 @@ Poi rimettere a posto i dati (sezione 12).
 
 ## 11. Cosa non è stato fatto e come si farebbe
 
-| Mancante                                        | Peso nella griglia                              | Come si farebbe                                                                                                    |
-| ----------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Deploy                                          | 3 punti (infrastruttura)                        | Database su Neon (eseguire `schema.sql` e `seed.sql`), servizio web su Render con Name `app-matteo-padesi-academy` |
-| Modifica di un'assegnazione (`PUT /:id`)        | la traccia la cita; la griglia valuta "annulla" | vedi sotto                                                                                                         |
-| Eliminazione di un'assegnazione (`DELETE /:id`) | extra                                           | come la rotta DELETE di `courses.js`, con `DELETE ... WHERE assignment_id = $1 AND status <> 'Completato'`         |
-| Filtro "scadenza entro" per il dipendente       | la traccia cita il filtro per scadenza          | un campo data in `MyCourses.jsx` e nel filtro `assignment.due_date <= dueFilter`                                   |
-| Grafico nelle statistiche                       | opzionale                                       | barre fatte con dei `div` larghi quanto la percentuale                                                             |
-| Date nel formato italiano                       | qualità dell'interfaccia                        | una funzione che trasforma `"2026-09-30"` in `"30/09/2026"`                                                        |
-
-**Modifica di un'assegnazione, i passi:**
-
-1. In `routes/assignments.js`, nella sezione del referente: `router.put("/:id", onlyManagers, async (req, res) => { ... })`.
-2. Dentro la rotta:
-   - `findAllowed` (404);
-   - le stesse validazioni della rotta POST: date, corso attivo, destinatario Dipendente. Conviene spostarle in una funzione comune in cima al file, come `parseCourse` in `courses.js`;
-   - la query:
-     ```sql
-     UPDATE course_assignments
-     SET course_id = $2, employee_id = $3, assigned_date = $4, due_date = $5
-     WHERE assignment_id = $1 AND status = 'In corso'
-     ```
-   - se `rowCount === 0`, risponde 409; altrimenti `res.json(await getAssignment(id))`.
-3. Nel frontend: un form come `NewAssignment.jsx`, riempito con i dati attuali (come fa `CourseForm.jsx` in modifica), e un link "Modifica" nelle righe In corso di `Assignments.jsx`.
+| Mancante | Peso nella griglia       | Come si farebbe                                                                                                    |
+| -------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Deploy   | 3 punti (infrastruttura) | Database su Neon (eseguire `schema.sql` e `seed.sql`), servizio web su Render con Name `app-matteo-padesi-academy` |
 
 **Deploy, in sintesi:** `server.js` è già pronto a servire anche il frontend compilato (`web/dist`).
 

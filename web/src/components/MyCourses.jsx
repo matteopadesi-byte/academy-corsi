@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { apiGet } from "../api.js";
+import { formatDate } from "../dates.js";
 
 function MyCourses() {
   const [assignments, setAssignments] = useState([]);
   const [categories, setCategories] = useState([]);
   const [statusFilter, setStatusFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [dueFilter, setDueFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -53,6 +55,10 @@ function MyCourses() {
       categoryFilter !== "" &&
       assignment.category_id !== Number(categoryFilter)
     ) {
+      return false;
+    }
+    // "Scadenza entro": le date "AAAA-MM-GG" si confrontano bene anche come testo.
+    if (dueFilter !== "" && assignment.due_date > dueFilter) {
       return false;
     }
     return true;
@@ -108,6 +114,14 @@ function MyCourses() {
                 );
               })}
             </select>
+
+            <label htmlFor="due">Scadenza entro il</label>
+            <input
+              id="due"
+              type="date"
+              value={dueFilter}
+              onChange={(e) => setDueFilter(e.target.value)}
+            />
           </div>
 
           {/* "=== 0" dà true o false: così evitiamo la trappola dello 0. */}
@@ -138,12 +152,12 @@ function MyCourses() {
                       </td>
                       <td>{assignment.category}</td>
                       <td>{assignment.duration_hours}</td>
-                      <td>{assignment.assigned_date}</td>
-                      <td>{assignment.due_date}</td>
+                      <td>{formatDate(assignment.assigned_date)}</td>
+                      <td>{formatDate(assignment.due_date)}</td>
                       <td data-status={assignment.status}>
                         {assignment.status}
                       </td>
-                      <td>{assignment.completed_date ?? "-"}</td>
+                      <td>{formatDate(assignment.completed_date)}</td>
                     </tr>
                   );
                 })}

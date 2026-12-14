@@ -118,6 +118,40 @@ function Statistics() {
         <p>Nessun dato per i filtri scelti</p>
       )}
 
+      {/* Grafico: una barra per riga, larga quanto la percentuale di completamento.
+          Niente librerie: ogni barra è un div con width = percentuale. */}
+      {rows.length > 0 && (
+        <section className="chart" aria-label="Grafico del completamento">
+          <h2>Percentuale di completamento</h2>
+          {rows.map((row) => {
+            return (
+              <div
+                key={row.month + row.category}
+                className="chart-row"
+                // title: il riquadro che compare tenendo il mouse sulla riga.
+                title={
+                  row.completedCount +
+                  " completati su " +
+                  row.assignmentCount +
+                  " assegnati"
+                }
+              >
+                <span>
+                  {row.month} {row.category}
+                </span>
+                <div className="chart-track">
+                  <div
+                    className="chart-bar"
+                    style={{ width: Number(row.completionRate) + "%" }}
+                  ></div>
+                </div>
+                <span>{Number(row.completionRate)}%</span>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
       {rows.length > 0 && (
         <table>
           <thead>

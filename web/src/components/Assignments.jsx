@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { apiGet, apiPut } from "../api.js";
+import { apiDelete, apiGet, apiPut } from "../api.js";
+import { formatDate } from "../dates.js";
 
 // Tutte le assegnazioni (solo referente): filtri per dipendente, corso,
-// categoria e stato, pulsante "Annulla".
+// categoria e stato, link "Modifica", pulsanti "Annulla" ed "Elimina".
 function Assignments() {
   const [assignments, setAssignments] = useState([]);
   const [employees, setEmployees] = useState([]);
@@ -91,6 +92,29 @@ function Assignments() {
       setMessage("Assegnazione annullata");
     } catch (err) {
       // Es. 409 "Si può annullare solo un'assegnazione In corso o Scaduta"
+      setMessage("");
+      setError(err.message);
+    }
+  }
+
+  // Parte quando il referente preme "Elimina" (assegnazione creata per errore).
+  async function remove(id) {
+    if (!confirm("Vuoi eliminare definitivamente questa assegnazione?")) {
+      return;
+    }
+
+    try {
+      await apiDelete("/course-assignments/" + id);
+      // Tolgo la riga dall'elenco: filter tiene tutte tranne quella eliminata.
+      setAssignments(
+        assignments.filter((assignment) => {
+          return assignment.assignment_id !== id;
+        }),
+      );
+      setError("");
+      setMessage("Assegnazione eliminata");
+    } catch (err) {
+      // Es. 409 "Un'assegnazione completata non si può eliminare"
       setMessage("");
       setError(err.message);
     }
@@ -195,22 +219,42 @@ function Assignments() {
                   <td>{assignment.employee}</td>
                   <td>{assignment.title}</td>
                   <td>{assignment.category}</td>
-                  <td>{assignment.assigned_date}</td>
-                  <td>{assignment.due_date}</td>
+                  <td>{formatDate(assignment.assigned_date)}</td>
+                  <td>{formatDate(assignment.due_date)}</td>
                   <td data-status={assignment.status}>{assignment.status}</td>
-                  <td>{assignment.completed_date ?? "-"}</td>
+                  <td>{formatDate(assignment.completed_date)}</td>
                   <td>
-                    {/* Si può annullare solo ciò che non è ancora completato o annullato. */}
+                    {/* Si può modificare o annullare solo ciò che non è ancora completato o annullato. */}
                     {(assignment.status === "In corso" ||
                       assignment.status === "Scaduto") && (
+                      <>
+                        <Link
+                          to={
+                            "/assignments/" + assignment.assignment_id + "/edit"
+                          }
+                        >
+                          Modifica
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            cancel(assignment.assignment_id);
+                          }}
+                        >
+                          Annulla
+                        </button>
+                      </>
+                    )}
+                    {/* "Elimina" non c'è per i completati: sono lo storico del dipendente. */}
+                    {assignment.status !== "Completato" && (
                       <button
                         type="button"
                         className="danger"
                         onClick={() => {
-                          cancel(assignment.assignment_id);
+                          remove(assignment.assignment_id);
                         }}
                       >
-                        Annulla
+                        Elimina
                       </button>
                     )}
                   </td>

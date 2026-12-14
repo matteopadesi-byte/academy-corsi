@@ -10,7 +10,7 @@ import CourseDetail from "./components/CourseDetail.jsx";
 import Courses from "./components/Courses.jsx";
 import CourseForm from "./components/CourseForm.jsx";
 import Assignments from "./components/Assignments.jsx";
-import NewAssignment from "./components/NewAssignment.jsx";
+import AssignmentForm from "./components/AssignmentForm.jsx";
 import Statistics from "./components/Statistics.jsx";
 
 function App() {
@@ -68,7 +68,7 @@ function App() {
           }
         />
 
-        {/* Assegnazioni del referente: elenco con filtri e form "Assegna". */}
+        {/* Assegnazioni del referente: lo stesso AssignmentForm serve per assegnare e modificare. */}
         <Route
           path="/assignments"
           element={
@@ -81,7 +81,15 @@ function App() {
           path="/assignments/new"
           element={
             <RequireRole role="Referente">
-              <NewAssignment />
+              <AssignmentForm />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/assignments/:id/edit"
+          element={
+            <RequireRole role="Referente">
+              <AssignmentForm />
             </RequireRole>
           }
         />

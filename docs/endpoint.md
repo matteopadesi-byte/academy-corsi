@@ -22,15 +22,15 @@ Ogni rotta ha tutto in un posto: permessi (`authenticate`, `onlyManagers`, `only
 | GET    | /api/course-assignments              | Elenco delle assegnazioni, con filtri opzionali `?status=Scaduto&categoryId=1&courseId=2&employeeId=3`                          | Dipendente (solo le sue, `employeeId` ignorato), Referente (tutte) | 200      | `routes/assignments.js` |
 | GET    | /api/course-assignments/:id          | Un'assegnazione con i dati del corso                                                                                            | Dipendente (solo le sue), Referente (tutte)                        | 200      | `routes/assignments.js` |
 | POST   | /api/course-assignments              | Assegna un corso attivo a un dipendente                                                                                         | Referente                                                          | 201      | `routes/assignments.js` |
+| PUT    | /api/course-assignments/:id          | Modifica corso, dipendente e date di un'assegnazione In corso o Scaduta (il nuovo corso deve essere attivo)                     | Referente                                                          | 200      | `routes/assignments.js` |
 | PUT    | /api/course-assignments/:id/complete | Segna il corso come completato (data di completamento = oggi), anche se è scaduto                                               | Dipendente (solo le sue)                                           | 200      | `routes/assignments.js` |
 | PUT    | /api/course-assignments/:id/cancel   | Annulla un'assegnazione In corso o Scaduta (resta nello storico con stato Annullato)                                            | Referente                                                          | 200      | `routes/assignments.js` |
+| DELETE | /api/course-assignments/:id          | Elimina un'assegnazione creata per errore (non se Completato)                                                                   | Referente                                                          | 204      | `routes/assignments.js` |
 | GET    | /api/statistics/academy              | Assegnazioni, completamenti e percentuale per mese e categoria, con filtri opzionali `?month=2026-10&categoryId=1&employeeId=3` | Referente                                                          | 200      | `routes/statistics.js`  |
 
-**Non implementati** (previsti dalla traccia come esempio, ma non valutati dalla griglia):
+**Non implementato come API** (previsto dalla traccia come esempio):
 
-- `PUT /api/course-assignments/:id`: modificare corso, dipendente e date di un'assegnazione ancora In corso.
-- `DELETE /api/course-assignments/:id`: eliminare un'assegnazione creata per errore (non se Completato).
-- il filtro "scadenza entro" (`dueBefore=AAAA-MM-GG`): l'elenco è solo ordinato per scadenza.
+- il filtro "scadenza entro" come parametro dell'API (`dueBefore=AAAA-MM-GG`): c'è nella pagina "I miei corsi", ma è fatto nel frontend (in memoria), come i filtri per stato e categoria.
 
 ## Corrispondenza con i nomi della traccia
 

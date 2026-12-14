@@ -251,12 +251,56 @@ Content-Type: application/json
 
 { "courseId": 9, "employeeId": 8, "assignedDate": "2026-12-09", "dueDate": "2027-01-31" }
 
+### Modifica la nuova assegnazione: scadenza spostata (200, due_date 2027-02-28)
+PUT {{baseUrl}}/course-assignments/{{newAssignment.response.body.assignment_id}}
+Authorization: Bearer {{managerLogin.response.body.token}}
+Content-Type: application/json
+
+{ "courseId": 9, "employeeId": 8, "assignedDate": "2026-12-09", "dueDate": "2027-02-28" }
+
+### Modifica passando a un corso non attivo (409)
+PUT {{baseUrl}}/course-assignments/{{newAssignment.response.body.assignment_id}}
+Authorization: Bearer {{managerLogin.response.body.token}}
+Content-Type: application/json
+
+{ "courseId": 10, "employeeId": 8, "assignedDate": "2026-12-09", "dueDate": "2027-02-28" }
+
+### Il dipendente non può modificare (403)
+PUT {{baseUrl}}/course-assignments/{{newAssignment.response.body.assignment_id}}
+Authorization: Bearer {{employeeLogin.response.body.token}}
+Content-Type: application/json
+
+{ "courseId": 9, "employeeId": 8, "assignedDate": "2026-12-09", "dueDate": "2027-02-28" }
+
 ### Annulla la nuova assegnazione (200, stato Annullato)
 PUT {{baseUrl}}/course-assignments/{{newAssignment.response.body.assignment_id}}/cancel
 Authorization: Bearer {{managerLogin.response.body.token}}
 
 ### Annulla di nuovo la stessa (409)
 PUT {{baseUrl}}/course-assignments/{{newAssignment.response.body.assignment_id}}/cancel
+Authorization: Bearer {{managerLogin.response.body.token}}
+
+### Modifica un'assegnazione annullata (409)
+PUT {{baseUrl}}/course-assignments/{{newAssignment.response.body.assignment_id}}
+Authorization: Bearer {{managerLogin.response.body.token}}
+Content-Type: application/json
+
+{ "courseId": 9, "employeeId": 8, "assignedDate": "2026-12-09", "dueDate": "2027-02-28" }
+
+### Il dipendente non può eliminare (403)
+DELETE {{baseUrl}}/course-assignments/{{newAssignment.response.body.assignment_id}}
+Authorization: Bearer {{employeeLogin.response.body.token}}
+
+### Elimina la nuova assegnazione (204, nessun contenuto)
+DELETE {{baseUrl}}/course-assignments/{{newAssignment.response.body.assignment_id}}
+Authorization: Bearer {{managerLogin.response.body.token}}
+
+### Elimina di nuovo la stessa (404)
+DELETE {{baseUrl}}/course-assignments/{{newAssignment.response.body.assignment_id}}
+Authorization: Bearer {{managerLogin.response.body.token}}
+
+### Elimina un'assegnazione completata, la 9 di mario (409)
+DELETE {{baseUrl}}/course-assignments/9
 Authorization: Bearer {{managerLogin.response.body.token}}
 
 ### ---------- Passo 5: statistiche (solo referente) ----------

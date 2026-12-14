@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { apiGet, apiPost } from "../api.js";
+import { Link, useNavigate, useParams } from "react-router";
+import { apiGet, apiPost, apiPut } from "../api.js";
 
 // Oggi nel formato AAAA-MM-GG, quello usato dai campi type="date".
 function today() {
@@ -10,8 +10,13 @@ function today() {
   return date.getFullYear() + "-" + month + "-" + day;
 }
 
-// Form "Assegna un corso" (solo referente).
-function NewAssignment() {
+// Un solo form per assegnare e modificare un'assegnazione (solo referente),
+// come CourseForm:
+// /assignments/new      -> nessun id: nuova assegnazione
+// /assignments/5/edit   -> id = "5": modifica
+function AssignmentForm() {
+  const { id } = useParams();
+  const isEdit = id !== undefined;
   const navigate = useNavigate();
 
   const [employeeId, setEmployeeId] = useState("");
@@ -24,34 +29,62 @@ function NewAssignment() {
 
   // Carica i dipendenti e SOLO i corsi attivi: un corso non attivo
   // non deve essere proposto per nuove assegnazioni (regola della traccia).
+  // In modifica carica anche l'assegnazione e riempie il form.
   useEffect(() => {
-    async function loadLists() {
+    async function loadData() {
       try {
         const employeesData = await apiGet("/users/employees");
         const coursesData = await apiGet("/courses?active=true");
         setEmployees(employeesData);
+
+        if (id !== undefined) {
+          const assignment = await apiGet("/course-assignments/" + id);
+          // I menu a tendina lavorano con il testo: converto gli id con String.
+          setEmployeeId(String(assignment.employee_id));
+          setCourseId(String(assignment.course_id));
+          setAssignedDate(assignment.assigned_date);
+          setDueDate(assignment.due_date);
+
+          // Se il corso attuale è stato disattivato non è nell'elenco:
+          // lo aggiungo, così si può tenere (il backend lo permette).
+          const found = coursesData.some((course) => {
+            return course.course_id === assignment.course_id;
+          });
+          if (!found) {
+            coursesData.push({
+              course_id: assignment.course_id,
+              title: assignment.title + " (non attivo)",
+            });
+          }
+        }
         setCourses(coursesData);
       } catch (err) {
         setError(err.message);
       }
     }
 
-    loadLists();
-  }, []);
+    loadData();
+  }, [id]);
 
-  // Parte quando il referente preme "Assegna".
+  // Parte quando il referente preme "Assegna" o "Salva".
   async function handleSubmit(e) {
     e.preventDefault(); // evita che la pagina si ricarichi
 
+    // Gli id nei menu a tendina sono testo: all'API li mando come numeri.
+    const assignment = {
+      employeeId: Number(employeeId),
+      courseId: Number(courseId),
+      assignedDate: assignedDate,
+      dueDate: dueDate,
+    };
+
     try {
-      // Gli id nei menu a tendina sono testo: all'API li mando come numeri.
-      await apiPost("/course-assignments", {
-        employeeId: Number(employeeId),
-        courseId: Number(courseId),
-        assignedDate: assignedDate,
-        dueDate: dueDate,
-      });
-      alert("Corso assegnato");
+      if (isEdit) {
+        await apiPut("/course-assignments/" + id, assignment);
+      } else {
+        await apiPost("/course-assignments", assignment);
+      }
+      alert(isEdit ? "Assegnazione modificata" : "Corso assegnato");
       navigate("/assignments");
     } catch (err) {
       // Es. "La scadenza non può essere precedente alla data di assegnazione"
@@ -62,7 +95,7 @@ function NewAssignment() {
   return (
     <main>
       <Link to="/assignments">Torna alle assegnazioni</Link>
-      <h1>Assegna un corso</h1>
+      <h1>{isEdit ? "Modifica assegnazione" : "Assegna un corso"}</h1>
 
       <form onSubmit={handleSubmit}>
         <div>
@@ -127,7 +160,7 @@ function NewAssignment() {
           />
         </div>
 
-        <button type="submit">Assegna</button>
+        <button type="submit">{isEdit ? "Salva" : "Assegna"}</button>
       </form>
 
       {error && <p role="alert">{error}</p>}
@@ -135,4 +168,4 @@ function NewAssignment() {
   );
 }
 
-export default NewAssignment;
+export default AssignmentForm;

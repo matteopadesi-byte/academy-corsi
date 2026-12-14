@@ -43,13 +43,13 @@ Corsi utili per le prove:
 
 - **Tutti**: registrazione con scelta del ruolo, login, dashboard con le sezioni del proprio ruolo.
 - **Dipendente** (pagina "I miei corsi"):
-  - elenco dei soli propri corsi, con filtri per stato e categoria;
+  - elenco dei soli propri corsi, con filtri per stato, categoria e scadenza ("Scadenza entro il");
   - riepilogo dei corsi completati, da completare e scaduti;
   - dettaglio del corso con il pulsante "Segna come completato".
 - **Referente**:
   - catalogo corsi: crea, modifica, disattiva ed elimina (un corso con assegnazioni non si elimina, si disattiva);
-  - assegnazioni: filtri per dipendente, corso, categoria e stato; nuova assegnazione con scadenza; annullamento;
-  - statistiche per mese e categoria, con filtri per mese, categoria e dipendente.
+  - assegnazioni: filtri per dipendente, corso, categoria e stato; nuova assegnazione con scadenza; modifica e annullamento (solo se In corso o Scaduta); eliminazione (non se Completato);
+  - statistiche per mese e categoria, con filtri per mese, categoria e dipendente: grafico a barre della percentuale di completamento e tabella.
 
 ## API
 
@@ -75,6 +75,7 @@ Codici di errore principali:
 ## Scelte
 
 - **Stati salvati**: `In corso`, `Completato` e `Annullato`. `In corso` sostituisce "Assegnato".
+- **Date**: il database e le API usano `AAAA-MM-GG`; le pagine le mostrano come `GG/MM/AAAA` (funzione `formatDate` in `web/src/dates.js`).
 - **Stato `Scaduto`**: è calcolato in lettura (`In corso` con scadenza passata), nella vista `assignments_view`. Il dipendente può completare anche un corso scaduto.
 - **Statistiche**:
   - il mese è quello della data di assegnazione;

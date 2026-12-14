@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { apiGet, apiPut } from "../api.js";
+import { formatDate } from "../dates.js";
 
 function CourseDetail() {
   // L'id dell'assegnazione arriva dall'URL: /my-courses/5 -> id = "5"
@@ -57,14 +58,14 @@ function CourseDetail() {
           <p>Categoria: {assignment.category}</p>
           <p>Durata: {assignment.duration_hours} ore</p>
           <p>Obbligatorio: {assignment.mandatory ? "Sì" : "No"}</p>
-          <p>Assegnato il: {assignment.assigned_date}</p>
-          <p>Scadenza: {assignment.due_date}</p>
+          <p>Assegnato il: {formatDate(assignment.assigned_date)}</p>
+          <p>Scadenza: {formatDate(assignment.due_date)}</p>
           <p>
             Stato:{" "}
             <strong data-status={assignment.status}>{assignment.status}</strong>
           </p>
           {assignment.completed_date && (
-            <p>Completato il: {assignment.completed_date}</p>
+            <p>Completato il: {formatDate(assignment.completed_date)}</p>
           )}
 
           {/* Il pulsante c'è solo se il corso si può ancora completare. */}
