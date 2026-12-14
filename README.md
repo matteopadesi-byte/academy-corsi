@@ -6,6 +6,9 @@ I dipendenti vedono i corsi assegnati e li segnano come completati.
 
 Stack: PostgreSQL (Docker), API Node.js + Express, frontend React + Vite.
 
+**Online:** https://app-matteo-padesi-academy.onrender.com (credenziali di test qui sotto).
+Il piano gratuito di Render spegne il servizio dopo 15 minuti senza richieste: la prima apertura dopo una pausa può richiedere circa un minuto.
+
 ## Avvio in locale
 
 Requisiti: Docker Desktop e Node.js 22 o più recente.

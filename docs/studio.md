@@ -313,6 +313,26 @@ Il metodo: **una funzionalità completa alla volta** (query → rotta → prova 
 - Un solo colore (il blu dell'app), perché c'è una sola misura: non serve una legenda. La tabella sotto resta, con i numeri precisi.
 - Il grafico segue i filtri da solo: usa le stesse `rows` della tabella.
 
+### Passo 13 – Deploy (14/12)
+
+- Indirizzo: **https://app-matteo-padesi-academy.onrender.com** (la traccia chiede nome e cognome nell'URL).
+- **Architettura: due pezzi invece dei tre della lezione**, come in app-permessi:
+  - **database su Neon** (progetto in Frankfurt), invece del Postgres di Render: non scade dopo 30 giorni e lo schema si carica dal browser;
+  - **un solo Web Service su Render** che serve sia le API sia le pagine React: `server.js` consegna `web/dist` e, per ogni altro indirizzo, `index.html`.
+  - Perché basta un servizio: pagine e API hanno la **stessa origine** (stesso indirizzo), quindi **non serve CORS**, non serve `VITE_API_URL` (`api.js` chiama `/api/...`) e non serve la regola di rewrite del sito statico.
+- **Preparazione del codice** (poche righe):
+  - `api/package.json`: `--env-file-if-exists=.env` negli script (su Render il file `.env` non c'è) e `engines` con Node `>=22.9`;
+  - `.gitignore`: `.env.*` e `!.env.example`, per non pubblicare file con password;
+  - `config.js` legge già `PORT` (la decide Render) e `DATABASE_URL` (una riga sola).
+- **Database**: `schema.sql` e poi `seed.sql` eseguiti **una volta** nel SQL Editor di Neon. Non nel comando di avvio: `schema.sql` comincia con `DROP TABLE` e cancellerebbe i dati a ogni riavvio.
+- **Render, Web Service** (Region Frankfurt, branch `master`, Root Directory vuota, Free):
+  - Build: `cd web && npm install && npm run build && cd ../api && npm install`;
+  - Start: `cd api && npm start`;
+  - variabili: `DATABASE_URL` (connection string di Neon, con `sslmode=require`), `JWT_SECRET` (**nuovo**, diverso da quello locale), `JWT_EXPIRES_IN=1h`, `NODE_VERSION=24`. `PORT` la mette Render.
+- **Regola**: le variabili del backend si leggono all'avvio; per cambiarle basta "Save and deploy". Ogni `git push` su `master` rifà il deploy da solo.
+- **Prove fatte**: `/api/users/me` senza token → 401 `{"error":"Token mancante"}`; la home si apre; login e pagine funzionano.
+- **Piano gratuito**: il servizio si spegne dopo 15 minuti senza richieste e si riaccende alla prima (circa un minuto). Prima di mostrarlo, aprire l'indirizzo e aspettare.
+
 ---
 
 ## 5. Dove si trova cosa
@@ -609,15 +629,7 @@ Poi rimettere a posto i dati (sezione 12).
 
 ## 11. Cosa non è stato fatto e come si farebbe
 
-| Mancante | Peso nella griglia       | Come si farebbe                                                                                                    |
-| -------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| Deploy   | 3 punti (infrastruttura) | Database su Neon (eseguire `schema.sql` e `seed.sql`), servizio web su Render con Name `app-matteo-padesi-academy` |
-
-**Deploy, in sintesi:** `server.js` è già pronto a servire anche il frontend compilato (`web/dist`).
-
-- Comando di build su Render: `cd web && npm install && npm run build && cd ../api && npm install`.
-- Comando di avvio: `cd api && npm start`.
-- Variabili d'ambiente: `DATABASE_URL` (quella di Neon) e `JWT_SECRET`. `PORT` la imposta Render da solo.
+Tutte le funzioni della traccia sono fatte, compreso il deploy (passo 13). Resta solo un dettaglio: il filtro "scadenza entro" è nella pagina "I miei corsi" (in memoria), non come parametro dell'API (`dueBefore=AAAA-MM-GG`). Si farebbe con una condizione in più nella query di `router.get("/")`: `AND ($5::date IS NULL OR due_date <= $5)`.
 
 ---
 
